@@ -1,0 +1,42 @@
+[
+  {
+    "urn": "urn:ddi:example.agency:variablegroup-001:1.0.0",
+    "id": "variablegroup-001",
+    "agencyID": "example.agency",
+    "version": "1.0.0",
+    "typeOfObject": "VariableGroup",
+    "typeOfVariableGroup": "Domain",
+    "name": [
+      { "lang": "en", "value": "Sociodemographic variables" },
+      { "lang": "fr", "value": "Variables socio-démographiques" }
+    ],
+    "label": [
+      { "lang": "en", "value": "Sociodemographic variables" },
+      { "lang": "fr", "value": "Variables socio-démographiques" }
+    ],
+    "conceptReference": {
+      "urn": "urn:ddi:example.agency:concept-001:1.0.0",
+      "id": "concept-001",
+      "agencyID": "example.agency",
+      "version": "1.0.0",
+      "typeOfObject": "Concept"
+    },
+    "variableReferences": [
+      {
+        "urn": "urn:ddi:example.agency:var-001:1.0.0",
+        "id": "var-001",
+        "agencyID": "example.agency",
+        "version": "1.0.0",
+        "typeOfObject": "Variable"
+      },
+      {
+        "urn": "urn:ddi:example.agency:var-002:1.0.0",
+        "id": "var-002",
+        "agencyID": "example.agency",
+        "version": "1.0.0",
+        "typeOfObject": "Variable"
+      }
+    ],
+    "isUniversallyUnique": true
+  }
+]

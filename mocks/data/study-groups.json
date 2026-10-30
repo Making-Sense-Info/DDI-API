@@ -1,0 +1,44 @@
+[
+  {
+    "urn": "urn:ddi:example.agency:studygroup-001:1.0.0",
+    "id": "studygroup-001",
+    "agencyID": "example.agency",
+    "version": "1.0.0",
+    "typeOfObject": "Group",
+    "name": [
+      { "lang": "en", "value": "National health surveys" },
+      { "lang": "fr", "value": "Enquêtes nationales de santé" }
+    ],
+    "label": [
+      { "lang": "en", "value": "National health survey series" },
+      { "lang": "fr", "value": "Série d'enquêtes nationales de santé" }
+    ],
+    "description": [
+      {
+        "lang": "en",
+        "value": "Longitudinal series grouping successive national health survey waves"
+      },
+      {
+        "lang": "fr",
+        "value": "Série longitudinale regroupant les vagues successives de l'enquête nationale de santé"
+      }
+    ],
+    "studyUnitReferences": [
+      {
+        "urn": "urn:ddi:example.agency:study-001:1.0.0",
+        "id": "study-001",
+        "agencyID": "example.agency",
+        "version": "1.0.0",
+        "typeOfObject": "StudyUnit"
+      },
+      {
+        "urn": "urn:ddi:example.agency:study-002:1.0.0",
+        "id": "study-002",
+        "agencyID": "example.agency",
+        "version": "1.0.0",
+        "typeOfObject": "StudyUnit"
+      }
+    ],
+    "isUniversallyUnique": true
+  }
+]

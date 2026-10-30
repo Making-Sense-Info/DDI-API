@@ -17,7 +17,8 @@ Variable, CodeList, Concept, Schemes, and Groups XML/JSON follow the Making Sens
 - Concept: `c:Concept` + `c:SubclassOfReference` (no `c:Definition`)
 - CodeList / Category: `l:CodeList`, `l:Code`, `l:CategoryScheme`, `l:Category`
 - Schemes: `c:ConceptScheme` / `l:VariableScheme` / `l:CodeListScheme` / `l:CategoryScheme` with matching `*SchemeName`
-- Groups: `c:ConceptGroup` (`r:ConceptReference` members), `l:VariableGroup` (`l:TypeOfVariableGroup`, `r:VariableReference`)
+- Groups: `c:ConceptGroup` / `l:VariableGroup` / `l:CodeListGroup` (member references); first-class lists `/variable-groups`, `/concept-groups`, `/code-list-groups`
+- Study series: `/study-groups` as `g:Group` with `r:StudyUnitReference`
 - Identity: JSON `agencyID` → XML `r:Agency`
 
 When changing that contract, update `ddi-rest.yaml`, mock JSON under `mocks/data/`, and `mocks/ddi-xml-converter.js` together.

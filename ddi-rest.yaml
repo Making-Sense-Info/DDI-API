@@ -48,6 +48,7 @@ info:
     - **Category** / **CategoryScheme**: `l:Category`, `l:CategoryScheme` (+ `l:CategorySchemeName` when named).
     - **Schemes**: `c:ConceptScheme` / `l:VariableScheme` / `l:CodeListScheme` / `l:CategoryScheme` with matching `*SchemeName`. Member arrays are Identifiers in JSON (`references=none`); when resolved or converted from full objects, Mekong embeds full children. Identifier-only XML uses a URN stub of the child type.
     - **Groups** (inside schemes, Mekong): `c:ConceptGroup` with `r:ConceptReference` members; `l:VariableGroup` with `l:TypeOfVariableGroup`, optional `r:ConceptReference`, and `r:VariableReference` members.
+    - **First-class group lists** (Bassac Vam parity): `GET /variable-groups`, `/concept-groups`, `/code-list-groups`, and `GET /study-groups` (`g:Group` with `r:StudyUnitReference` members for study series). Same pagination and `references` behaviour as other list endpoints.
     - Identity: JSON `agencyID` maps to XML **`r:Agency`** (not `r:AgencyID`). Default Mekong packages often emit URN (+ optional `r:UserID`) only.
 
     **Publish checklist:** when changing this contract, update `ddi-rest.yaml` (spec + examples), mock JSON under `mocks/data/`, and `mocks/ddi-xml-converter.js` together.
@@ -99,6 +100,14 @@ tags:
     description: Category schemes.
   - name: Study Units
     description: Study units.
+  - name: Study Groups
+    description: Study series as DDI `g:Group` (StudyUnit references).
+  - name: Variable Groups
+    description: Variable groups (member references).
+  - name: Concept Groups
+    description: Concept groups (member references).
+  - name: Code List Groups
+    description: Code list groups (member references).
   - name: Physical Instances
     description: Physical instances (data files).
   - name: Datasets
@@ -640,6 +649,158 @@ paths:
         <<: *common_responses
         "200":
           $ref: "#/components/responses/200-study-unit"
+
+  /study-groups:
+    get:
+      summary: "Get study groups"
+      tags:
+        - Study Groups
+      description: |
+        Retrieve study series as DDI `g:Group` resources (`r:StudyUnitReference` members).
+
+        Results are always paginated (`offset` / `limit`; see **Pagination**).
+      parameters:
+        - $ref: "#/components/parameters/urn"
+        - $ref: "#/components/parameters/agencyID"
+        - $ref: "#/components/parameters/resourceID"
+        - $ref: "#/components/parameters/version"
+        - $ref: "#/components/parameters/references"
+        - $ref: "#/components/parameters/offset"
+        - $ref: "#/components/parameters/limit"
+      responses:
+        <<: *common_responses
+        "200":
+          $ref: "#/components/responses/200-study-groups"
+
+  /study-groups/{studyGroupID}:
+    get:
+      summary: "Get study group by ID"
+      tags:
+        - Study Groups
+      description: |
+        Retrieve a specific study group (`g:Group`). Path may be a URN or a plain ID
+        (plain ID requires `agencyID` and `version`).
+      parameters:
+        - $ref: "#/components/parameters/studyGroupID-path"
+        - $ref: "#/components/parameters/agencyID"
+        - $ref: "#/components/parameters/version"
+        - $ref: "#/components/parameters/references"
+      responses:
+        <<: *common_responses
+        "200":
+          $ref: "#/components/responses/200-study-group"
+
+  /variable-groups:
+    get:
+      summary: "Get variable groups"
+      tags:
+        - Variable Groups
+      description: |
+        First-class VariableGroup list (`r:VariableReference` members). Same objects may also
+        appear nested under VariableScheme.
+
+        Results are always paginated (`offset` / `limit`; see **Pagination**).
+      parameters:
+        - $ref: "#/components/parameters/urn"
+        - $ref: "#/components/parameters/agencyID"
+        - $ref: "#/components/parameters/resourceID"
+        - $ref: "#/components/parameters/version"
+        - $ref: "#/components/parameters/references"
+        - $ref: "#/components/parameters/offset"
+        - $ref: "#/components/parameters/limit"
+      responses:
+        <<: *common_responses
+        "200":
+          $ref: "#/components/responses/200-variable-groups"
+
+  /variable-groups/{variableGroupID}:
+    get:
+      summary: "Get variable group by ID"
+      tags:
+        - Variable Groups
+      parameters:
+        - $ref: "#/components/parameters/variableGroupID-path"
+        - $ref: "#/components/parameters/agencyID"
+        - $ref: "#/components/parameters/version"
+        - $ref: "#/components/parameters/references"
+      responses:
+        <<: *common_responses
+        "200":
+          $ref: "#/components/responses/200-variable-group"
+
+  /concept-groups:
+    get:
+      summary: "Get concept groups"
+      tags:
+        - Concept Groups
+      description: |
+        First-class ConceptGroup list (`r:ConceptReference` members).
+
+        Results are always paginated (`offset` / `limit`; see **Pagination**).
+      parameters:
+        - $ref: "#/components/parameters/urn"
+        - $ref: "#/components/parameters/agencyID"
+        - $ref: "#/components/parameters/resourceID"
+        - $ref: "#/components/parameters/version"
+        - $ref: "#/components/parameters/references"
+        - $ref: "#/components/parameters/offset"
+        - $ref: "#/components/parameters/limit"
+      responses:
+        <<: *common_responses
+        "200":
+          $ref: "#/components/responses/200-concept-groups"
+
+  /concept-groups/{conceptGroupID}:
+    get:
+      summary: "Get concept group by ID"
+      tags:
+        - Concept Groups
+      parameters:
+        - $ref: "#/components/parameters/conceptGroupID-path"
+        - $ref: "#/components/parameters/agencyID"
+        - $ref: "#/components/parameters/version"
+        - $ref: "#/components/parameters/references"
+      responses:
+        <<: *common_responses
+        "200":
+          $ref: "#/components/responses/200-concept-group"
+
+  /code-list-groups:
+    get:
+      summary: "Get code list groups"
+      tags:
+        - Code List Groups
+      description: |
+        First-class CodeListGroup list (`r:CodeListReference` members).
+
+        Results are always paginated (`offset` / `limit`; see **Pagination**).
+      parameters:
+        - $ref: "#/components/parameters/urn"
+        - $ref: "#/components/parameters/agencyID"
+        - $ref: "#/components/parameters/resourceID"
+        - $ref: "#/components/parameters/version"
+        - $ref: "#/components/parameters/references"
+        - $ref: "#/components/parameters/offset"
+        - $ref: "#/components/parameters/limit"
+      responses:
+        <<: *common_responses
+        "200":
+          $ref: "#/components/responses/200-code-list-groups"
+
+  /code-list-groups/{codeListGroupID}:
+    get:
+      summary: "Get code list group by ID"
+      tags:
+        - Code List Groups
+      parameters:
+        - $ref: "#/components/parameters/codeListGroupID-path"
+        - $ref: "#/components/parameters/agencyID"
+        - $ref: "#/components/parameters/version"
+        - $ref: "#/components/parameters/references"
+      responses:
+        <<: *common_responses
+        "200":
+          $ref: "#/components/responses/200-code-list-group"
 
   /physical-instances:
     get:
@@ -1282,6 +1443,54 @@ components:
         examples:
           - "urn:ddi:example.agency:study-001:1.0.0"
           - "study-001"
+    studyGroupID-path:
+      in: path
+      name: studyGroupID
+      description: |
+        Study group id — URN or plain ID (plain ID requires `agencyID` and `version`).
+      required: true
+      schema:
+        type: string
+        pattern: "^urn:ddi:.+:.+:.+$|^[^:]+$"
+        examples:
+          - "urn:ddi:example.agency:studygroup-001:1.0.0"
+          - "studygroup-001"
+    variableGroupID-path:
+      in: path
+      name: variableGroupID
+      description: |
+        Variable group id — URN or plain ID (plain ID requires `agencyID` and `version`).
+      required: true
+      schema:
+        type: string
+        pattern: "^urn:ddi:.+:.+:.+$|^[^:]+$"
+        examples:
+          - "urn:ddi:example.agency:variablegroup-001:1.0.0"
+          - "variablegroup-001"
+    conceptGroupID-path:
+      in: path
+      name: conceptGroupID
+      description: |
+        Concept group id — URN or plain ID (plain ID requires `agencyID` and `version`).
+      required: true
+      schema:
+        type: string
+        pattern: "^urn:ddi:.+:.+:.+$|^[^:]+$"
+        examples:
+          - "urn:ddi:example.agency:conceptgroup-001:1.0.0"
+          - "conceptgroup-001"
+    codeListGroupID-path:
+      in: path
+      name: codeListGroupID
+      description: |
+        Code list group id — URN or plain ID (plain ID requires `agencyID` and `version`).
+      required: true
+      schema:
+        type: string
+        pattern: "^urn:ddi:.+:.+:.+$|^[^:]+$"
+        examples:
+          - "urn:ddi:example.agency:codelistgroup-001:1.0.0"
+          - "codelistgroup-001"
     physicalInstanceID:
       in: query
       name: physicalInstanceID
@@ -1821,6 +2030,114 @@ components:
         application/vnd.ddi.structure+json;version=3.3:
           schema:
             $ref: "#/components/schemas/StudyUnit"
+    "200-study-groups":
+      description: OK - List of study groups
+      headers:
+        <<: *pagination_headers
+      content:
+        application/vnd.ddi.structure+json;version=3.3:
+          schema:
+            type: array
+            items:
+              $ref: "#/components/schemas/StudyGroup"
+        application/vnd.ddi.structure+xml;version=3.3:
+          schema:
+            type: array
+            xml:
+              name: g:ResourcePackage
+              wrapped: true
+            items:
+              $ref: "#/components/schemas/StudyGroup"
+    "200-study-group":
+      description: OK - Single study group
+      content:
+        application/vnd.ddi.structure+json;version=3.3:
+          schema:
+            $ref: "#/components/schemas/StudyGroup"
+        application/vnd.ddi.structure+xml;version=3.3:
+          schema:
+            $ref: "#/components/schemas/StudyGroup"
+    "200-variable-groups":
+      description: OK - List of variable groups
+      headers:
+        <<: *pagination_headers
+      content:
+        application/vnd.ddi.structure+json;version=3.3:
+          schema:
+            type: array
+            items:
+              $ref: "#/components/schemas/VariableGroup"
+        application/vnd.ddi.structure+xml;version=3.3:
+          schema:
+            type: array
+            xml:
+              name: g:ResourcePackage
+              wrapped: true
+            items:
+              $ref: "#/components/schemas/VariableGroup"
+    "200-variable-group":
+      description: OK - Single variable group
+      content:
+        application/vnd.ddi.structure+json;version=3.3:
+          schema:
+            $ref: "#/components/schemas/VariableGroup"
+        application/vnd.ddi.structure+xml;version=3.3:
+          schema:
+            $ref: "#/components/schemas/VariableGroup"
+    "200-concept-groups":
+      description: OK - List of concept groups
+      headers:
+        <<: *pagination_headers
+      content:
+        application/vnd.ddi.structure+json;version=3.3:
+          schema:
+            type: array
+            items:
+              $ref: "#/components/schemas/ConceptGroup"
+        application/vnd.ddi.structure+xml;version=3.3:
+          schema:
+            type: array
+            xml:
+              name: g:ResourcePackage
+              wrapped: true
+            items:
+              $ref: "#/components/schemas/ConceptGroup"
+    "200-concept-group":
+      description: OK - Single concept group
+      content:
+        application/vnd.ddi.structure+json;version=3.3:
+          schema:
+            $ref: "#/components/schemas/ConceptGroup"
+        application/vnd.ddi.structure+xml;version=3.3:
+          schema:
+            $ref: "#/components/schemas/ConceptGroup"
+    "200-code-list-groups":
+      description: OK - List of code list groups
+      headers:
+        <<: *pagination_headers
+      content:
+        application/vnd.ddi.structure+json;version=3.3:
+          schema:
+            type: array
+            items:
+              $ref: "#/components/schemas/CodeListGroup"
+        application/vnd.ddi.structure+xml;version=3.3:
+          schema:
+            type: array
+            xml:
+              name: g:ResourcePackage
+              wrapped: true
+            items:
+              $ref: "#/components/schemas/CodeListGroup"
+    "200-code-list-group":
+      description: OK - Single code list group
+      content:
+        application/vnd.ddi.structure+json;version=3.3:
+          schema:
+            $ref: "#/components/schemas/CodeListGroup"
+        application/vnd.ddi.structure+xml;version=3.3:
+          schema:
+            $ref: "#/components/schemas/CodeListGroup"
     "200-physical-instances":
       description: OK - List of physical instances
       headers:
@@ -2554,12 +2871,96 @@ components:
       required:
         - id
 
+    CodeListGroup:
+      type: object
+      xml:
+        name: l:CodeListGroup
+      description: |
+        A CodeListGroup (`l:CodeListGroup`) with `r:CodeListReference` members.
+      properties:
+        urn:
+          type: string
+          xml:
+            name: r:URN
+        id:
+          type: string
+        agencyID:
+          type: string
+          xml:
+            name: r:Agency
+        version:
+          type: string
+        name:
+          type: array
+          xml:
+            name: l:CodeListGroupName
+          items:
+            $ref: "#/components/schemas/Label"
+        label:
+          type: array
+          items:
+            $ref: "#/components/schemas/Label"
+        description:
+          type: array
+          items:
+            $ref: "#/components/schemas/Description"
+        codeListReferences:
+          type: array
+          items:
+            $ref: "#/components/schemas/Reference"
+          description: Member code lists as `r:CodeListReference`
+        isUniversallyUnique:
+          type: boolean
+      required:
+        - id
+
+    StudyGroup:
+      type: object
+      xml:
+        name: g:Group
+      description: |
+        A study series as DDI `g:Group` with `r:StudyUnitReference` members (Bassac StudySeries / Mekong SurveyGroup).
+      properties:
+        urn:
+          type: string
+          xml:
+            name: r:URN
+        id:
+          type: string
+        agencyID:
+          type: string
+          xml:
+            name: r:Agency
+        version:
+          type: string
+        name:
+          type: array
+          items:
+            $ref: "#/components/schemas/Label"
+        label:
+          type: array
+          items:
+            $ref: "#/components/schemas/Label"
+        description:
+          type: array
+          items:
+            $ref: "#/components/schemas/Description"
+        studyUnitReferences:
+          type: array
+          items:
+            $ref: "#/components/schemas/Reference"
+          description: Member studies as `r:StudyUnitReference`
+        isUniversallyUnique:
+          type: boolean
+      required:
+        - id
+
     VariableGroup:
       type: object
       xml:
         name: l:VariableGroup
       description: |
-        A VariableGroup inside a VariableScheme (`l:VariableGroup`).
+        A VariableGroup (`l:VariableGroup`), nested under VariableScheme and/or listed via `/variable-groups`.
         Mekong emits `l:TypeOfVariableGroup`, optional `r:ConceptReference`, then `r:VariableReference` members.
       properties:
         urn:
@@ -3222,6 +3623,22 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/StudyUnit"
+        studyGroups:
+          type: array
+          items:
+            $ref: "#/components/schemas/StudyGroup"
+        variableGroups:
+          type: array
+          items:
+            $ref: "#/components/schemas/VariableGroup"
+        conceptGroups:
+          type: array
+          items:
+            $ref: "#/components/schemas/ConceptGroup"
+        codeListGroups:
+          type: array
+          items:
+            $ref: "#/components/schemas/CodeListGroup"
         physicalInstances:
           type: array
           items:

@@ -1,0 +1,27 @@
+[
+  {
+    "urn": "urn:ddi:example.agency:codelistgroup-001:1.0.0",
+    "id": "codelistgroup-001",
+    "agencyID": "example.agency",
+    "version": "1.0.0",
+    "typeOfObject": "CodeListGroup",
+    "name": [
+      { "lang": "en", "value": "Demographic code lists" },
+      { "lang": "fr", "value": "Listes de codes démographiques" }
+    ],
+    "label": [
+      { "lang": "en", "value": "Demographic code lists" },
+      { "lang": "fr", "value": "Listes de codes démographiques" }
+    ],
+    "codeListReferences": [
+      {
+        "urn": "urn:ddi:example.agency:codelist-001:1.0.0",
+        "id": "codelist-001",
+        "agencyID": "example.agency",
+        "version": "1.0.0",
+        "typeOfObject": "CodeList"
+      }
+    ],
+    "isUniversallyUnique": true
+  }
+]

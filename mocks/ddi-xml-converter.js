@@ -157,8 +157,14 @@ function convertObjectToDDI(parent, obj) {
       case 'l:CodeListScheme':
         appendName(element, 'l:CodeListSchemeName', obj.name);
         break;
+      case 'l:CodeListGroup':
+        appendName(element, 'l:CodeListGroupName', obj.name);
+        break;
       case 'l:CategoryScheme':
         appendName(element, 'l:CategorySchemeName', obj.name);
+        break;
+      case 'g:Group':
+        // Study series Group — Citation/Title preferred when present; fall back to name as Title
         break;
       case 's:StudyUnit':
         // StudyUnit uses Citation, not *Name — handled below if citation present
@@ -274,6 +280,20 @@ function convertObjectToDDI(parent, obj) {
       } else {
         convertObjectToDDI(element, { ...member, typeOfObject: 'Variable' });
       }
+    });
+  }
+  if (elementName === 'l:CodeListGroup' && obj.codeListReferences && Array.isArray(obj.codeListReferences)) {
+    obj.codeListReferences.forEach(ref => addReference(element, 'r:CodeListReference', ref, 'CodeList'));
+  }
+  if (elementName === 'g:Group' && obj.studyUnitReferences && Array.isArray(obj.studyUnitReferences)) {
+    obj.studyUnitReferences.forEach(ref => addReference(element, 'r:StudyUnitReference', ref, 'StudyUnit'));
+  }
+  if (elementName === 'g:Group' && obj.name && Array.isArray(obj.name) && !obj.citation) {
+    const citation = element.ele('r:Citation');
+    const title = citation.ele('r:Title');
+    obj.name.forEach(n => {
+      const str = title.ele('r:String', n.value || '');
+      if (n.lang) str.att('xml:lang', n.lang);
     });
   }
 
@@ -423,6 +443,8 @@ function getDDIElementName(obj) {
       case 'Universe': return 'c:Universe';
       case 'UniverseScheme': return 'c:UniverseScheme';
       case 'StudyUnit': return 's:StudyUnit';
+      case 'Group': return 'g:Group';
+      case 'CodeListGroup': return 'l:CodeListGroup';
       case 'PhysicalInstance': return 'pi:PhysicalInstance';
       case 'DataSet': return 'i:DataSet';
       default: break;
@@ -432,6 +454,12 @@ function getDDIElementName(obj) {
   // Structural inference (prefer explicit typeOfObject in mocks)
   if (obj.typeOfVariableGroup !== undefined || obj.variableReferences !== undefined) {
     return 'l:VariableGroup';
+  }
+  if (obj.codeListReferences !== undefined) {
+    return 'l:CodeListGroup';
+  }
+  if (obj.studyUnitReferences !== undefined) {
+    return 'g:Group';
   }
   if (obj.conceptReferences !== undefined) {
     return 'c:ConceptGroup';

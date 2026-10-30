@@ -213,6 +213,10 @@ function buildItemCatalog(query) {
     ['categorySchemes', 'category-schemes.json', null],
     ['categories', 'categories.json', null],
     ['studyUnits', 'study-units.json', null],
+    ['studyGroups', 'study-groups.json', null],
+    ['variableGroups', 'variable-groups.json', null],
+    ['conceptGroups', 'concept-groups.json', null],
+    ['codeListGroups', 'code-list-groups.json', null],
     ['physicalInstances', 'physical-instances.json', 'physical-instances'],
     ['dataSets', 'datasets.json', 'datasets']
   ];
@@ -240,6 +244,10 @@ const ITEM_SINGLE_SEARCH_ORDER = [
   ['category-schemes.json', 'categoryScheme'],
   ['categories.json', 'category'],
   ['study-units.json', 'studyUnit'],
+  ['study-groups.json', 'studyGroup'],
+  ['variable-groups.json', 'variableGroup'],
+  ['concept-groups.json', 'conceptGroup'],
+  ['code-list-groups.json', 'codeListGroup'],
   ['physical-instances.json', 'physicalInstance'],
   ['datasets.json', 'dataSet']
 ];
@@ -611,6 +619,10 @@ function getMockDataForType(typeOfObject) {
     'CategoryScheme': 'category-schemes.json',
     'Category': 'categories.json',
     'StudyUnit': 'study-units.json',
+    'Group': 'study-groups.json',
+    'VariableGroup': 'variable-groups.json',
+    'ConceptGroup': 'concept-groups.json',
+    'CodeListGroup': 'code-list-groups.json',
     'PhysicalInstance': 'physical-instances.json',
     'DataSet': 'datasets.json'
   };
@@ -1291,6 +1303,96 @@ app.get('/ddi/v1/study-units/:studyUnitID', (req, res) => {
   sendResponse(req, res, resolved, 'studyUnit');
 });
 
+// Study Groups (g:Group / study series) — first-class, aligned with Bassac Vam
+app.get('/ddi/v1/study-groups', (req, res) => {
+  serveCollection(req, res, loadMock('study-groups.json'), null, 'studyGroups');
+});
+
+app.get('/ddi/v1/study-groups/:studyGroupID', (req, res) => {
+  const { studyGroupID } = req.params;
+  const references = req.query.references || 'none';
+  const data = loadMock('study-groups.json');
+  const result = findResourceForRequest(data, studyGroupID, req.query);
+  if (result.error === 'badrequest') {
+    return res.status(400).json({
+      error: 'Bad Request',
+      message: result.message
+    });
+  }
+  if (!result.item) {
+    return res.status(404).json({ error: 'Study group not found' });
+  }
+  const resolved = resolveReferences(result.item, references);
+  sendResponse(req, res, resolved, 'studyGroup');
+});
+
+// Variable / Concept / CodeList Groups — first-class (also nested under schemes)
+app.get('/ddi/v1/variable-groups', (req, res) => {
+  serveCollection(req, res, loadMock('variable-groups.json'), null, 'variableGroups');
+});
+
+app.get('/ddi/v1/variable-groups/:variableGroupID', (req, res) => {
+  const { variableGroupID } = req.params;
+  const references = req.query.references || 'none';
+  const data = loadMock('variable-groups.json');
+  const result = findResourceForRequest(data, variableGroupID, req.query);
+  if (result.error === 'badrequest') {
+    return res.status(400).json({
+      error: 'Bad Request',
+      message: result.message
+    });
+  }
+  if (!result.item) {
+    return res.status(404).json({ error: 'Variable group not found' });
+  }
+  const resolved = resolveReferences(result.item, references);
+  sendResponse(req, res, resolved, 'variableGroup');
+});
+
+app.get('/ddi/v1/concept-groups', (req, res) => {
+  serveCollection(req, res, loadMock('concept-groups.json'), null, 'conceptGroups');
+});
+
+app.get('/ddi/v1/concept-groups/:conceptGroupID', (req, res) => {
+  const { conceptGroupID } = req.params;
+  const references = req.query.references || 'none';
+  const data = loadMock('concept-groups.json');
+  const result = findResourceForRequest(data, conceptGroupID, req.query);
+  if (result.error === 'badrequest') {
+    return res.status(400).json({
+      error: 'Bad Request',
+      message: result.message
+    });
+  }
+  if (!result.item) {
+    return res.status(404).json({ error: 'Concept group not found' });
+  }
+  const resolved = resolveReferences(result.item, references);
+  sendResponse(req, res, resolved, 'conceptGroup');
+});
+
+app.get('/ddi/v1/code-list-groups', (req, res) => {
+  serveCollection(req, res, loadMock('code-list-groups.json'), null, 'codeListGroups');
+});
+
+app.get('/ddi/v1/code-list-groups/:codeListGroupID', (req, res) => {
+  const { codeListGroupID } = req.params;
+  const references = req.query.references || 'none';
+  const data = loadMock('code-list-groups.json');
+  const result = findResourceForRequest(data, codeListGroupID, req.query);
+  if (result.error === 'badrequest') {
+    return res.status(400).json({
+      error: 'Bad Request',
+      message: result.message
+    });
+  }
+  if (!result.item) {
+    return res.status(404).json({ error: 'Code list group not found' });
+  }
+  const resolved = resolveReferences(result.item, references);
+  sendResponse(req, res, resolved, 'codeListGroup');
+});
+
 // Physical Instances endpoints
 app.get('/ddi/v1/physical-instances', (req, res) => {
   serveCollection(req, res, loadMock('physical-instances.json'), 'physical-instances', 'physicalInstances');
@@ -1519,6 +1621,22 @@ app.get('/', (req, res) => {
       studyUnits: {
         list: '/ddi/v1/study-units',
         item: '/ddi/v1/study-units/{studyUnitID}'
+      },
+      studyGroups: {
+        list: '/ddi/v1/study-groups',
+        item: '/ddi/v1/study-groups/{studyGroupID}'
+      },
+      variableGroups: {
+        list: '/ddi/v1/variable-groups',
+        item: '/ddi/v1/variable-groups/{variableGroupID}'
+      },
+      conceptGroups: {
+        list: '/ddi/v1/concept-groups',
+        item: '/ddi/v1/concept-groups/{conceptGroupID}'
+      },
+      codeListGroups: {
+        list: '/ddi/v1/code-list-groups',
+        item: '/ddi/v1/code-list-groups/{codeListGroupID}'
       },
       physicalInstances: {
         list: '/ddi/v1/physical-instances',

@@ -9,6 +9,7 @@ The mock server serves realistic data examples in both French and English, inclu
 - Concepts (incl. `subclassOfReference`)
 - Concept Schemes (+ nested ConceptGroups)
 - Variable Schemes (+ nested VariableGroups)
+- First-class groups: VariableGroups, ConceptGroups, CodeListGroups, StudyGroups (`g:Group`)
 - Code Lists
 - Code List Schemes
 - Category Schemes
@@ -95,6 +96,10 @@ All endpoints from the OpenAPI specification are implemented:
 - `GET /ddi/v1/code-list-schemes`
 - `GET /ddi/v1/category-schemes`
 - `GET /ddi/v1/study-units`
+- `GET /ddi/v1/study-groups`
+- `GET /ddi/v1/variable-groups`
+- `GET /ddi/v1/concept-groups`
+- `GET /ddi/v1/code-list-groups`
 - `GET /ddi/v1/physical-instances`
 - `GET /ddi/v1/datasets`
 
