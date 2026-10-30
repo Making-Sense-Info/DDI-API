@@ -48,7 +48,7 @@ info:
     - **Category** / **CategoryScheme**: `l:Category`, `l:CategoryScheme` (+ `l:CategorySchemeName` when named).
     - **Schemes**: `c:ConceptScheme` / `l:VariableScheme` / `l:CodeListScheme` / `l:CategoryScheme` with matching `*SchemeName`. Member arrays are Identifiers in JSON (`references=none`); when resolved or converted from full objects, Mekong embeds full children. Identifier-only XML uses a URN stub of the child type.
     - **Groups** (inside schemes, Mekong): `c:ConceptGroup` with `r:ConceptReference` members; `l:VariableGroup` with `l:TypeOfVariableGroup`, optional `r:ConceptReference`, and `r:VariableReference` members.
-    - **First-class group lists** (Bassac Vam parity): `GET /variable-groups`, `/concept-groups`, `/code-list-groups`, and `GET /study-groups` (`g:Group` with `r:StudyUnitReference` members for study series). Same pagination and `references` behaviour as other list endpoints.
+    - **First-class group lists**: `GET /variable-groups`, `/concept-groups`, `/code-list-groups`, and `GET /study-groups` (`g:Group` with `r:StudyUnitReference` members for study series). Same pagination and `references` behaviour as other list endpoints.
     - Identity: JSON `agencyID` maps to XML **`r:Agency`** (not `r:AgencyID`). Default Mekong packages often emit URN (+ optional `r:UserID`) only.
 
     **Publish checklist:** when changing this contract, update `ddi-rest.yaml` (spec + examples), mock JSON under `mocks/data/`, and `mocks/ddi-xml-converter.js` together.
@@ -2919,7 +2919,7 @@ components:
       xml:
         name: g:Group
       description: |
-        A study series as DDI `g:Group` with `r:StudyUnitReference` members (Bassac StudySeries / Mekong SurveyGroup).
+        A study series as DDI `g:Group` with `r:StudyUnitReference` members (Mekong SurveyGroup).
       properties:
         urn:
           type: string
@@ -3020,10 +3020,9 @@ components:
         name: l:CodeListScheme
       description: |
         A CodeListScheme is a collection of code lists that provides structured vocabularies for categorical data.
-        
+        Optional `l:CodeListGroup` children may follow code list members (same pattern as VariableScheme / ConceptScheme).
+
         In DDI, identification can be done either by URN (format: "urn:ddi:{agency}:{id}:{version}") or by the combination of agencyID, id, and version.
-      xml:
-        name: l:CodeListScheme
       properties:
         urn:
           type: string
@@ -3080,6 +3079,11 @@ components:
           items:
             $ref: "#/components/schemas/Identifier"
           description: List of identifiers for the code lists contained in this scheme
+        codeListGroups:
+          type: array
+          items:
+            $ref: "#/components/schemas/CodeListGroup"
+          description: Optional `l:CodeListGroup` children (after code lists)
         isUniversallyUnique:
           type: boolean
           description: Whether the code list scheme has a universally unique identifier
