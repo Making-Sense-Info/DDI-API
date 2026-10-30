@@ -51,7 +51,11 @@ info:
     - **First-class group lists**: `GET /variable-groups`, `/concept-groups`, `/code-list-groups`, and `GET /study-groups` (`g:Group` with `r:StudyUnitReference` members for study series). Same pagination and `references` behaviour as other list endpoints.
     - Identity: JSON `agencyID` maps to XML **`r:Agency`** (not `r:AgencyID`). Default Mekong packages often emit URN (+ optional `r:UserID`) only.
 
-    **Publish checklist:** when changing this contract, update `ddi-rest.yaml` (spec + examples), mock JSON under `mocks/data/`, and `mocks/ddi-xml-converter.js` together.
+    ## Resolving `references` (DDI 3.3 content models)
+
+    `references=children|all` materializes linked objects **only where the parent content model allows**. Schemes may embed members in place. Groups (`VariableGroup`, `ConceptGroup`, `CodeListGroup`, `CategoryGroup`) accept **references only** for members — resolved objects are ResourcePackage **siblings** (XML) or JSON `included`, never nested inside the group. Item-level `*Reference` slots (e.g. `r:ConceptReference` on Variable) follow the same sibling rule. Full matrix: [docs/REFERENCES.md](docs/REFERENCES.md) (DDI Alliance 3.3 model).
+
+    **Publish checklist:** when changing this contract, update `ddi-rest.yaml` (spec + examples), mock JSON under `mocks/data/`, `mocks/ddi-xml-converter.js`, and `docs/REFERENCES.md` together.
 
     ## Pagination
 
@@ -1308,11 +1312,18 @@ components:
       in: query
       name: references
       description: |
-        Instructs the web service to return (or not) the artefacts referenced by the returned resources.
-        
-        - `none` (default): Returns only references (URN, id, agencyID, version, typeOfObject)
-        - `children`: Returns full referenced objects at the root level, but references within those objects remain as references
-        - `all`: Returns full referenced objects recursively, including all nested references (e.g., variable -> codeList -> category)
+        Instructs the web service to materialize artefacts linked from the returned resources,
+        **subject to DDI-L 3.3 content models** (see `docs/REFERENCES.md`).
+
+        - `none` (default): identifiers / references only
+        - `children`: materialize direct links — **embed in place** only when the parent allows
+          `(Thing | ThingReference)` (schemes); for **ref-only** parents (groups, item `*Reference`
+          slots) keep the reference and put full objects as ResourcePackage siblings (XML) or
+          JSON `included`
+        - `all`: same rules, applied recursively (e.g. variable → code list → category as siblings)
+
+        Never nest a full `Variable` inside `VariableGroup` (or Concept/CodeList/Category group
+        members): those content models are reference-only.
       required: false
       schema:
         type: string

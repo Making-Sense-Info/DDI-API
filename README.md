@@ -21,7 +21,7 @@ Variable, CodeList, Concept, Schemes, and Groups XML/JSON follow the Making Sens
 - Study series: `/study-groups` as `g:Group` with `r:StudyUnitReference`
 - Identity: JSON `agencyID` → XML `r:Agency`
 
-When changing that contract, update `ddi-rest.yaml`, mock JSON under `mocks/data/`, and `mocks/ddi-xml-converter.js` together.
+When changing that contract, update `ddi-rest.yaml`, mock JSON under `mocks/data/`, `mocks/ddi-xml-converter.js`, and [docs/REFERENCES.md](docs/REFERENCES.md) (`references` vs DDI 3.3 embed/ref-only rules) together.
 
 ## Quick start
 

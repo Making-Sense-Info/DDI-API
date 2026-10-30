@@ -312,14 +312,13 @@ Each result contains:
 
 ### Understanding the `references` Parameter
 
-The `references` query parameter controls how referenced objects are returned. It supports three levels:
+Full rules vs DDI-L 3.3 content models: **[REFERENCES.md](REFERENCES.md)**.
 
-**Important:** When references are resolved (`references=children` or `references=all`), the property name changes from `xxxReference` to `xxx`. **Only one property is present, never both.** For example:
-- `conceptReference` → `concept` (full Concept object)
-- `codeListReference` → `codeList` (full CodeList object)
-- `categoryReference` → `category` (full Category object)
-- `subclassOfReference` → `subclassOf` (full Concept object)
-- `sourceVariableReference` → `sourceVariable` (full Variable object)
+The `references` query parameter controls how referenced objects are returned. It supports three levels. **Schema first:** schemes may embed members; groups (`VariableGroup`, `ConceptGroup`, `CodeListGroup`, `CategoryGroup`) are **reference-only** for members — resolved objects go to JSON `included` / XML ResourcePackage siblings, never nested inside the group.
+
+**Important (legacy JSON rename on some item slots):** When references are resolved (`references=children` or `references=all`) on Variables / CodeLists, some mock JSON still renames `xxxReference` → `xxx`. Prefer treating that as convenience JSON; DDI XML always keeps the `*Reference` and uses siblings. Prefer `included` for groups. For example:
+- `conceptReference` → `concept` (full Concept object) — JSON convenience; XML = sibling
+- Groups: keep `variableReferences` (etc.) and add `included: [ ... ]`
 
 **Note:** Objects that are children of schemes (like Concepts in ConceptScheme, CodeLists in CodeListScheme) do not have references back to their parent scheme. The relationship is one-way: schemes contain lists of their children. When `references=children` or `references=all`, these identifier lists are resolved to full objects.
 
