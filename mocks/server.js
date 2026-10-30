@@ -337,6 +337,10 @@ function flattenItemCatalogForXml(bundle) {
     'categorySchemes',
     'categories',
     'studyUnits',
+    'studyGroups',
+    'variableGroups',
+    'conceptGroups',
+    'codeListGroups',
     'physicalInstances',
     'dataSets'
   ];
@@ -1303,7 +1307,7 @@ app.get('/ddi/v1/study-units/:studyUnitID', (req, res) => {
   sendResponse(req, res, resolved, 'studyUnit');
 });
 
-// Study Groups (g:Group / study series) — first-class, aligned with Bassac Vam
+// Study Groups (g:Group / study series) — first-class
 app.get('/ddi/v1/study-groups', (req, res) => {
   serveCollection(req, res, loadMock('study-groups.json'), null, 'studyGroups');
 });

@@ -255,6 +255,12 @@ function convertObjectToDDI(parent, obj) {
       typeOfObject: group.typeOfObject || 'VariableGroup'
     }));
   }
+  if (obj.codeListGroups && Array.isArray(obj.codeListGroups)) {
+    obj.codeListGroups.forEach(group => convertObjectToDDI(element, {
+      ...group,
+      typeOfObject: group.typeOfObject || 'CodeListGroup'
+    }));
+  }
 
   // Group members as references (Mekong ConceptGroup / VariableGroup)
   if (elementName === 'c:ConceptGroup' && obj.conceptReferences && Array.isArray(obj.conceptReferences)) {
