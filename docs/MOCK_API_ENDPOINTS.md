@@ -112,6 +112,10 @@ All endpoints from the OpenAPI specification are implemented:
 - `GET /ddi/v1/code-list-schemes/{codeListSchemeID}`
 - `GET /ddi/v1/category-schemes/{categorySchemeID}`
 - `GET /ddi/v1/study-units/{studyUnitID}`
+- `GET /ddi/v1/study-groups/{studyGroupID}`
+- `GET /ddi/v1/variable-groups/{variableGroupID}`
+- `GET /ddi/v1/concept-groups/{conceptGroupID}`
+- `GET /ddi/v1/code-list-groups/{codeListGroupID}`
 - `GET /ddi/v1/physical-instances/{physicalInstanceID}`
 - `GET /ddi/v1/datasets/{datasetID}`
 
@@ -720,17 +724,25 @@ Mock data is stored in `mocks/data/` directory:
 ```
 mocks/
 ├── data/
-│   ├── variables.json              # List of variables
-│   ├── variables-var-001.json     # Specific variable
-│   ├── concepts.json               # List of concepts
-│   ├── concepts-concept-001.json  # Specific concept
-│   ├── concept-schemes.json        # List of concept schemes
-│   ├── variable-schemes.json       # List of variable schemes
-│   ├── code-lists.json            # List of code lists
-│   ├── code-list-schemes.json     # List of code list schemes
-│   ├── category-schemes.json      # List of category schemes
-│   └── categories.json            # List of categories
-└── server.js                       # Mock server
+│   ├── variables.json
+│   ├── variables-var-001.json
+│   ├── concepts.json
+│   ├── concepts-concept-001.json
+│   ├── concept-schemes.json          # + nested conceptGroups
+│   ├── variable-schemes.json         # + nested variableGroups
+│   ├── code-lists.json
+│   ├── code-list-schemes.json
+│   ├── category-schemes.json
+│   ├── categories.json
+│   ├── study-units.json
+│   ├── study-groups.json             # g:Group / study series
+│   ├── variable-groups.json
+│   ├── concept-groups.json
+│   ├── code-list-groups.json
+│   ├── physical-instances.json
+│   └── datasets.json
+├── ddi-xml-converter.js
+└── server.js
 ```
 
 All mock data includes bilingual content (French and English) with:
@@ -763,4 +775,10 @@ All mock data includes bilingual content (French and English) with:
 - `category-001`: Male
 - `category-002`: Female
 - `category-003`: Other
+
+**Groups / study series:**
+- `variablegroup-001`: Sociodemographic variables (var-001, var-002)
+- `conceptgroup-001`: Anthropometric concepts
+- `codelistgroup-001`: Demographic code lists
+- `studygroup-001`: National health surveys (`g:Group` → study-001, study-002)
 
