@@ -18,6 +18,68 @@ const DDI_NAMESPACES = {
   's': 'ddi:studyunit:3_3'
 };
 
+/**
+ * Flatten primary objects + schema-legal siblings for ResourcePackage.
+ * Ref-only slots never nest full targets inside the parent (see docs/REFERENCES.md).
+ */
+function flattenForResourcePackage(jsonData) {
+  const items = Array.isArray(jsonData) ? jsonData : [jsonData];
+  const flat = [];
+  const seen = new Set();
+
+  function push(obj) {
+    if (!obj || typeof obj !== 'object') return;
+    const key = obj.urn || `${obj.agencyID || ''}:${obj.id || ''}:${obj.version || ''}`;
+    if (key !== ':' && seen.has(key)) return;
+    if (key !== ':') seen.add(key);
+    flat.push(obj);
+  }
+
+  for (const item of items) {
+    if (!item || typeof item !== 'object') continue;
+    const { included, ...primary } = item;
+    push(primary);
+    collectRefOnlySiblings(primary).forEach(push);
+    if (Array.isArray(included)) included.forEach(push);
+  }
+  return flat;
+}
+
+/** Full objects wrongly attached on ref-only JSON properties → ResourcePackage siblings. */
+function collectRefOnlySiblings(obj) {
+  const siblings = [];
+  if (!obj || typeof obj !== 'object') return siblings;
+
+  const take = (value) => {
+    if (!value) return;
+    if (Array.isArray(value)) value.forEach(take);
+    else if (typeof value === 'object' && (value.typeOfObject || value.name || value.label || value.representation || value.codes)) {
+      siblings.push(value);
+      collectRefOnlySiblings(value).forEach(s => siblings.push(s));
+    }
+  };
+
+  // Item *Reference slots that JSON may have denormalized
+  take(obj.concept);
+  take(obj.subclassOf);
+  take(obj.sourceVariable);
+  take(obj.category);
+  take(obj.categoryScheme);
+  if (obj.representation?.codeRepresentation?.codeList) {
+    take(obj.representation.codeRepresentation.codeList);
+  }
+
+  // Group members: full objects listed beside *References (must not nest in XML)
+  const type = obj.typeOfObject || obj.type;
+  if (type === 'VariableGroup' || obj.variableReferences) take(obj.variables);
+  if (type === 'ConceptGroup' || obj.conceptReferences) take(obj.concepts);
+  if (type === 'CodeListGroup' || obj.codeListReferences) take(obj.codeLists);
+  if (type === 'CategoryGroup' || obj.categoryReferences) take(obj.categories);
+  if (type === 'Group' || obj.studyUnitReferences) take(obj.studyUnits);
+
+  return siblings;
+}
+
 function convertToDDIXML(jsonData) {
   const root = builder.create('g:ResourcePackage', {
     version: '1.0',
@@ -29,11 +91,7 @@ function convertToDDIXML(jsonData) {
   });
   root.att('xmlns', 'ddi:instance:3_3');
 
-  if (Array.isArray(jsonData)) {
-    jsonData.forEach(item => convertObjectToDDI(root, item));
-  } else {
-    convertObjectToDDI(root, jsonData);
-  }
+  flattenForResourcePackage(jsonData).forEach(item => convertObjectToDDI(root, item));
 
   return root.end({ pretty: true, indent: '   ', newline: '\n' });
 }
@@ -195,20 +253,15 @@ function convertObjectToDDI(parent, obj) {
     if (obj.outParameter.id) out.ele('r:ID', obj.outParameter.id);
   }
 
-  addReference(element, 'r:ConceptReference', obj.conceptReference, 'Concept');
-  if (obj.concept) {
-    convertObjectToDDI(element, obj.concept);
-  }
-
-  addReference(element, 'c:SubclassOfReference', obj.subclassOfReference, 'Concept');
-  if (obj.subclassOf) {
-    convertObjectToDDI(element, obj.subclassOf);
-  }
-
-  addReference(element, 'r:SourceVariableReference', obj.sourceVariableReference, 'Variable');
-  if (obj.sourceVariable) {
-    convertObjectToDDI(element, obj.sourceVariable);
-  }
+  // Ref-only slots: emit references only (full targets are ResourcePackage siblings).
+  addReference(element, 'r:ConceptReference', obj.conceptReference || obj.concept, 'Concept');
+  addReference(element, 'c:SubclassOfReference', obj.subclassOfReference || obj.subclassOf, 'Concept');
+  addReference(
+    element,
+    'r:SourceVariableReference',
+    obj.sourceVariableReference || obj.sourceVariable,
+    'Variable'
+  );
 
   addReference(element, 'r:UniverseReference', obj.universeReference, 'Universe');
   addReference(element, 'r:ProcessingInstructionReference', obj.processingInstructionReference, 'GenerationInstruction');
@@ -262,37 +315,27 @@ function convertObjectToDDI(parent, obj) {
     }));
   }
 
-  // Group members as references (Mekong ConceptGroup / VariableGroup)
-  if (elementName === 'c:ConceptGroup' && obj.conceptReferences && Array.isArray(obj.conceptReferences)) {
-    obj.conceptReferences.forEach(ref => addReference(element, 'r:ConceptReference', ref, 'Concept'));
+  // Groups: members are reference-only in DDI 3.3 (except g:Group which also allows StudyUnit;
+  // this profile always emits StudyUnitReference and puts StudyUnits as siblings).
+  if (elementName === 'c:ConceptGroup') {
+    const refs = obj.conceptReferences || obj.concepts || [];
+    refs.forEach(ref => addReference(element, 'r:ConceptReference', ref, 'Concept'));
   }
-  if (elementName === 'c:ConceptGroup' && obj.concepts && Array.isArray(obj.concepts)) {
-    // Prefer references when members are identifiers; full embed when resolved
-    obj.concepts.forEach(member => {
-      if (isIdentifierOnly(member)) {
-        addReference(element, 'r:ConceptReference', member, 'Concept');
-      } else {
-        convertObjectToDDI(element, { ...member, typeOfObject: 'Concept' });
-      }
-    });
+  if (elementName === 'l:VariableGroup') {
+    const refs = obj.variableReferences || obj.variables || [];
+    refs.forEach(ref => addReference(element, 'r:VariableReference', ref, 'Variable'));
   }
-  if (elementName === 'l:VariableGroup' && obj.variableReferences && Array.isArray(obj.variableReferences)) {
-    obj.variableReferences.forEach(ref => addReference(element, 'r:VariableReference', ref, 'Variable'));
+  if (elementName === 'l:CodeListGroup') {
+    const refs = obj.codeListReferences || obj.codeLists || [];
+    refs.forEach(ref => addReference(element, 'r:CodeListReference', ref, 'CodeList'));
   }
-  if (elementName === 'l:VariableGroup' && obj.variables && Array.isArray(obj.variables)) {
-    obj.variables.forEach(member => {
-      if (isIdentifierOnly(member)) {
-        addReference(element, 'r:VariableReference', member, 'Variable');
-      } else {
-        convertObjectToDDI(element, { ...member, typeOfObject: 'Variable' });
-      }
-    });
+  if (elementName === 'l:CategoryGroup') {
+    const refs = obj.categoryReferences || obj.categories || [];
+    refs.forEach(ref => addReference(element, 'r:CategoryReference', ref, 'Category'));
   }
-  if (elementName === 'l:CodeListGroup' && obj.codeListReferences && Array.isArray(obj.codeListReferences)) {
-    obj.codeListReferences.forEach(ref => addReference(element, 'r:CodeListReference', ref, 'CodeList'));
-  }
-  if (elementName === 'g:Group' && obj.studyUnitReferences && Array.isArray(obj.studyUnitReferences)) {
-    obj.studyUnitReferences.forEach(ref => addReference(element, 'r:StudyUnitReference', ref, 'StudyUnit'));
+  if (elementName === 'g:Group') {
+    const refs = obj.studyUnitReferences || obj.studyUnits || [];
+    refs.forEach(ref => addReference(element, 'r:StudyUnitReference', ref, 'StudyUnit'));
   }
   if (elementName === 'g:Group' && obj.name && Array.isArray(obj.name) && !obj.citation) {
     const citation = element.ele('r:Citation');
@@ -303,12 +346,9 @@ function convertObjectToDDI(parent, obj) {
     });
   }
 
-  // Code (standalone path)
+  // Code (standalone path) — CategoryReference only (no nested Category)
   if (elementName === 'l:Code') {
-    addReference(element, 'r:CategoryReference', obj.categoryReference, 'Category');
-    if (obj.category) {
-      convertObjectToDDI(element, obj.category);
-    }
+    addReference(element, 'r:CategoryReference', obj.categoryReference || obj.category, 'Category');
     if (obj.value !== undefined) {
       element.ele('r:Value', String(obj.value));
     }
@@ -332,7 +372,13 @@ function appendMemberArray(element, members, stubElementName, typeName) {
   if (!members || !Array.isArray(members)) return;
   // Skip when parent is a Group that uses reference members (handled separately)
   const parentName = element.name;
-  if (parentName === 'c:ConceptGroup' || parentName === 'l:VariableGroup') {
+  if (
+    parentName === 'c:ConceptGroup' ||
+    parentName === 'l:VariableGroup' ||
+    parentName === 'l:CodeListGroup' ||
+    parentName === 'l:CategoryGroup' ||
+    parentName === 'g:Group'
+  ) {
     return;
   }
   members.forEach(member => {
@@ -363,10 +409,12 @@ function convertRepresentation(parent, representation) {
     if (representation.codeRepresentation.recommendedDataType !== undefined) {
       codeRep.ele('r:RecommendedDataType', representation.codeRepresentation.recommendedDataType);
     }
-    addReference(codeRep, 'r:CodeListReference', representation.codeRepresentation.codeListReference, 'CodeList');
-    if (representation.codeRepresentation.codeList) {
-      convertObjectToDDI(codeRep, representation.codeRepresentation.codeList);
-    }
+    addReference(
+      codeRep,
+      'r:CodeListReference',
+      representation.codeRepresentation.codeListReference || representation.codeRepresentation.codeList,
+      'CodeList'
+    );
   }
 
   if (representation.numericRepresentation) {
@@ -499,5 +547,7 @@ function getRootElementName() {
 module.exports = {
   convertToDDIXML,
   getRootElementName,
+  flattenForResourcePackage,
+  collectRefOnlySiblings,
   DDI_NAMESPACES
 };

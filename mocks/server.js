@@ -702,6 +702,59 @@ function resolveSingleReference(ref, level, isRecursive, currentDepth = 0, visit
   return ref;
 }
 
+/** DDI 3.3: member lists are reference-only (see docs/REFERENCES.md). */
+function isRefOnlyMemberContainer(obj) {
+  if (!obj || typeof obj !== 'object') return false;
+  const t = obj.typeOfObject || obj.type;
+  return (
+    t === 'VariableGroup' ||
+    t === 'ConceptGroup' ||
+    t === 'CodeListGroup' ||
+    t === 'CategoryGroup' ||
+    t === 'Group'
+  );
+}
+
+function memberReferenceList(obj) {
+  const t = obj.typeOfObject || obj.type;
+  if (t === 'VariableGroup') return obj.variableReferences || [];
+  if (t === 'ConceptGroup') return obj.conceptReferences || [];
+  if (t === 'CodeListGroup') return obj.codeListReferences || [];
+  if (t === 'CategoryGroup') return obj.categoryReferences || [];
+  if (t === 'Group') return obj.studyUnitReferences || [];
+  return [];
+}
+
+/**
+ * Resolve group members into `included` — never replace refs with inline members.
+ * Optional defining conceptReference / universeReference also go to included.
+ */
+function resolveRefOnlyContainer(obj, level, visited = new Set()) {
+  const resolved = JSON.parse(JSON.stringify(obj));
+  const isRecursive = level === 'all';
+  const included = [];
+
+  for (const ref of memberReferenceList(resolved)) {
+    const full = resolveSingleReference(ref, level, isRecursive, 0, visited);
+    if (full && full !== ref && !full._circularRef) {
+      included.push(isRecursive ? resolveReferences(full, level, 0, visited) : full);
+    }
+  }
+
+  for (const key of ['conceptReference', 'universeReference']) {
+    if (!resolved[key]) continue;
+    const full = resolveSingleReference(resolved[key], level, isRecursive, 0, visited);
+    if (full && full !== resolved[key] && !full._circularRef) {
+      included.push(isRecursive ? resolveReferences(full, level, 0, visited) : full);
+    }
+  }
+
+  if (included.length > 0) {
+    resolved.included = included;
+  }
+  return resolved;
+}
+
 // Helper to resolve references in an object (truly recursive and generic)
 // level: 'none' (default), 'children' (first level only), 'all' (recursive)
 // startDepth: starting depth for recursive processing (used internally)
@@ -728,6 +781,11 @@ function resolveReferences(obj, level, startDepth = 0, visited = new Set()) {
     visited = new Set(visited);
     visited.add(objUrn);
   }
+
+  // Groups: schema forbids inline members — sibling / included only
+  if (startDepth === 0 && isRefOnlyMemberContainer(obj)) {
+    return resolveRefOnlyContainer(obj, level, visited);
+  }
   
   const resolved = JSON.parse(JSON.stringify(obj)); // Deep clone
   const isRecursive = level === 'all';
@@ -748,6 +806,11 @@ function resolveReferences(obj, level, startDepth = 0, visited = new Set()) {
     // Special handling for arrays
     if (Array.isArray(objToProcess)) {
       return objToProcess.map(item => processObject(item, depth, visitedSet));
+    }
+
+    // Nested groups inside schemes: still ref-only members
+    if (isRefOnlyMemberContainer(objToProcess) && depth > 0) {
+      return resolveRefOnlyContainer(objToProcess, level, visitedSet);
     }
     
     const processed = {};
