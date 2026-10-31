@@ -89,6 +89,18 @@ On `references=children|all`:
    - **Item `*Reference` slots:** refs inside + sibling / `included`.
 3. `all` adds recursive expansion of those resolved objects (same embed-vs-sibling rules at each hop).
 
+### Questionnaire / datacollection (Making Sense profile)
+
+| Parent | Member content (this profile) | Resolution |
+|--------|-------------------------------|------------|
+| `d:ControlConstructScheme` | ControlConstruct members (Sequence, QuestionConstruct, …) | **In-place embed** allowed (same as other schemes). |
+| `d:Instrument` | `d:ControlConstructReference` only; CCS is **not** nested in Instrument | Keep refs inside Instrument; emit `d:ControlConstructScheme` as ResourcePackage **sibling**. |
+| `d:QuestionConstruct` | `r:QuestionReference` | Ref-only → Question sibling / JSON `included` on `references=children\|all`. |
+| `d:QuestionItem` | Response domain inline; `r:ConceptReference`; optional profile `r:VariableReference` | Variables / CodeLists via `included` on `references=children\|all` (Question GET or Instrument expansion). |
+| `s:StudyUnit` | `instrumentReference` (profile) | Ref-only; Instruments as siblings when resolved. |
+
+Instrument GET: `references=children` → Questions in `included` / XML siblings; `references=all` → also Variables / CodeLists linked from those questions.
+
 ## Checklist when extending the API
 
 When adding a new DDI type:

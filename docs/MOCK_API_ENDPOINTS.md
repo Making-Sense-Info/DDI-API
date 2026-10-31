@@ -14,6 +14,8 @@ The mock server serves realistic data examples in both French and English, inclu
 - Code List Schemes
 - Category Schemes
 - Categories
+- Questions (`/questions` — response domains)
+- Instruments (`/instruments` — ControlConstructScheme; `references=children|all`)
 
 XML conversion follows the Making Sense / Mekong `toDOM` profile (see `ddi-rest.yaml` intro and `mocks/ddi-xml-converter.js`).
 
@@ -780,4 +782,17 @@ All mock data includes bilingual content (French and English) with:
 - `conceptgroup-001`: Anthropometric concepts
 - `codelistgroup-001`: Demographic code lists
 - `studygroup-001`: National health surveys (`g:Group` → study-001, study-002)
+
+**Questions / instruments:**
+- `q-age-001`: NumericDomain age question
+- `q-sex-001`: CodeDomain sex question
+- `q-comment-001`: TextDomain free text
+- `instr-aq-001`: questionnaire Instrument + CCS (Sequence / QuestionConstruct / IfThenElse / StatementItem)
+
+```bash
+curl "http://localhost:4010/ddi/v1/questions"
+curl -H "Accept: application/vnd.ddi.structure+xml;version=3.3" \
+  "http://localhost:4010/ddi/v1/instruments/instr-aq-001?agencyID=example.agency&version=1.0.0&references=children"
+```
+
 

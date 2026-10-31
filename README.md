@@ -1,6 +1,6 @@
 # DDI API
 
-REST API for **DDI Lifecycle** ([DDI-L](https://ddialliance.org/)) metadata — study units, datasets, variables, concepts, schemes, and related structure items.
+REST API for **DDI Lifecycle** ([DDI-L](https://ddialliance.org/)) metadata — study units, datasets, variables, concepts, schemes, questions, instruments (questionnaires / control constructs), and related structure items.
 
 **Current scope:** DDI-L **3.3** only (vendor media types `application/vnd.ddi.structure+json;version=3.3` and XML equivalent).
 
