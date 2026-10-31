@@ -1,0 +1,143 @@
+[
+  {
+    "urn": "urn:ddi:example.agency:instr-aq-001:1.0.0",
+    "id": "instr-aq-001",
+    "agencyID": "example.agency",
+    "version": "1.0.0",
+    "typeOfObject": "Instrument",
+    "name": [
+      { "lang": "en", "value": "AQ_HEALTH" },
+      { "lang": "fr", "value": "AQ_SANTE" }
+    ],
+    "label": [
+      { "lang": "en", "value": "Health auto-questionnaire" },
+      { "lang": "fr", "value": "Auto-questionnaire santé" }
+    ],
+    "typeOfInstrument": "questionnaire",
+    "studyUnitReference": {
+      "urn": "urn:ddi:example.agency:study-001:1.0.0",
+      "id": "study-001",
+      "agencyID": "example.agency",
+      "version": "1.0.0",
+      "typeOfObject": "StudyUnit"
+    },
+    "controlConstructReference": [
+      {
+        "urn": "urn:ddi:example.agency:cc-seq-root:1.0.0",
+        "id": "cc-seq-root",
+        "agencyID": "example.agency",
+        "version": "1.0.0",
+        "typeOfObject": "Sequence"
+      }
+    ],
+    "controlConstructScheme": {
+      "urn": "urn:ddi:example.agency:ccs-aq-001:1.0.0",
+      "id": "ccs-aq-001",
+      "agencyID": "example.agency",
+      "version": "1.0.0",
+      "typeOfObject": "ControlConstructScheme",
+      "name": [
+        { "lang": "en", "value": "AQ_HEALTH_CCS" }
+      ],
+      "controlConstructs": [
+        {
+          "urn": "urn:ddi:example.agency:cc-seq-root:1.0.0",
+          "id": "cc-seq-root",
+          "agencyID": "example.agency",
+          "version": "1.0.0",
+          "typeOfObject": "Sequence",
+          "name": [{ "lang": "en", "value": "Module 1" }],
+          "label": [
+            { "lang": "en", "value": "Demographics" },
+            { "lang": "fr", "value": "Démographie" }
+          ],
+          "controlConstructReference": [
+            {
+              "urn": "urn:ddi:example.agency:cc-qc-age:1.0.0",
+              "id": "cc-qc-age",
+              "agencyID": "example.agency",
+              "version": "1.0.0",
+              "typeOfObject": "QuestionConstruct"
+            },
+            {
+              "urn": "urn:ddi:example.agency:cc-qc-sex:1.0.0",
+              "id": "cc-qc-sex",
+              "agencyID": "example.agency",
+              "version": "1.0.0",
+              "typeOfObject": "QuestionConstruct"
+            },
+            {
+              "urn": "urn:ddi:example.agency:cc-if-adult:1.0.0",
+              "id": "cc-if-adult",
+              "agencyID": "example.agency",
+              "version": "1.0.0",
+              "typeOfObject": "IfThenElse"
+            }
+          ]
+        },
+        {
+          "urn": "urn:ddi:example.agency:cc-qc-age:1.0.0",
+          "id": "cc-qc-age",
+          "agencyID": "example.agency",
+          "version": "1.0.0",
+          "typeOfObject": "QuestionConstruct",
+          "name": [{ "lang": "en", "value": "QC_AGE" }],
+          "questionReference": {
+            "urn": "urn:ddi:example.agency:q-age-001:1.0.0",
+            "id": "q-age-001",
+            "agencyID": "example.agency",
+            "version": "1.0.0",
+            "typeOfObject": "QuestionItem"
+          }
+        },
+        {
+          "urn": "urn:ddi:example.agency:cc-qc-sex:1.0.0",
+          "id": "cc-qc-sex",
+          "agencyID": "example.agency",
+          "version": "1.0.0",
+          "typeOfObject": "QuestionConstruct",
+          "name": [{ "lang": "en", "value": "QC_SEX" }],
+          "questionReference": {
+            "urn": "urn:ddi:example.agency:q-sex-001:1.0.0",
+            "id": "q-sex-001",
+            "agencyID": "example.agency",
+            "version": "1.0.0",
+            "typeOfObject": "QuestionItem"
+          }
+        },
+        {
+          "urn": "urn:ddi:example.agency:cc-if-adult:1.0.0",
+          "id": "cc-if-adult",
+          "agencyID": "example.agency",
+          "version": "1.0.0",
+          "typeOfObject": "IfThenElse",
+          "name": [{ "lang": "en", "value": "IF_ADULT" }],
+          "ifCondition": {
+            "programLanguage": "VTL",
+            "command": "AGE >= 18"
+          },
+          "thenConstructReference": {
+            "urn": "urn:ddi:example.agency:cc-stmt-adult:1.0.0",
+            "id": "cc-stmt-adult",
+            "agencyID": "example.agency",
+            "version": "1.0.0",
+            "typeOfObject": "StatementItem"
+          }
+        },
+        {
+          "urn": "urn:ddi:example.agency:cc-stmt-adult:1.0.0",
+          "id": "cc-stmt-adult",
+          "agencyID": "example.agency",
+          "version": "1.0.0",
+          "typeOfObject": "StatementItem",
+          "name": [{ "lang": "en", "value": "STMT_ADULT" }],
+          "displayText": [
+            { "lang": "en", "value": "You are an adult respondent." },
+            { "lang": "fr", "value": "Vous êtes un répondant adulte." }
+          ]
+        }
+      ]
+    },
+    "isUniversallyUnique": true
+  }
+]

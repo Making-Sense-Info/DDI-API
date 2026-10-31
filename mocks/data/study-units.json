@@ -11,7 +11,7 @@
       },
       {
         "lang": "fr",
-        "value": "Enquête Santé 2023"
+        "value": "Enqu\u00eate Sant\u00e9 2023"
       }
     ],
     "label": [
@@ -21,7 +21,7 @@
       },
       {
         "lang": "fr",
-        "value": "Enquête Nationale sur la Santé 2023"
+        "value": "Enqu\u00eate Nationale sur la Sant\u00e9 2023"
       }
     ],
     "description": [
@@ -31,7 +31,7 @@
       },
       {
         "lang": "fr",
-        "value": "Une enquête nationale sur l'état de santé et les comportements sanitaires des adultes"
+        "value": "Une enqu\u00eate nationale sur l'\u00e9tat de sant\u00e9 et les comportements sanitaires des adultes"
       }
     ],
     "abstract": [
@@ -59,7 +59,16 @@
         "typeOfObject": "PhysicalInstance"
       }
     ],
-    "isUniversallyUnique": true
+    "isUniversallyUnique": true,
+    "instrumentReference": [
+      {
+        "urn": "urn:ddi:example.agency:instr-aq-001:1.0.0",
+        "id": "instr-aq-001",
+        "agencyID": "example.agency",
+        "version": "1.0.0",
+        "typeOfObject": "Instrument"
+      }
+    ]
   },
   {
     "urn": "urn:ddi:example.agency:study-002:1.0.0",
@@ -73,7 +82,7 @@
       },
       {
         "lang": "fr",
-        "value": "Enquête sur la population active T4 2023"
+        "value": "Enqu\u00eate sur la population active T4 2023"
       }
     ],
     "label": [
