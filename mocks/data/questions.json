@@ -1,0 +1,101 @@
+[
+  {
+    "urn": "urn:ddi:example.agency:q-age-001:1.0.0",
+    "id": "q-age-001",
+    "agencyID": "example.agency",
+    "version": "1.0.0",
+    "typeOfObject": "QuestionItem",
+    "name": [
+      { "lang": "en", "value": "AGE_Q" },
+      { "lang": "fr", "value": "AGE_Q" }
+    ],
+    "label": [
+      { "lang": "en", "value": "Age question" },
+      { "lang": "fr", "value": "Question âge" }
+    ],
+    "questionText": [
+      { "lang": "en", "value": "What is your age?" },
+      { "lang": "fr", "value": "Quel est votre âge ?" }
+    ],
+    "instructionText": [
+      { "lang": "en", "value": "Enter age in completed years" },
+      { "lang": "fr", "value": "Indiquez l'âge en années révolues" }
+    ],
+    "responseDomain": {
+      "type": "NumericDomain",
+      "numberRange": { "low": "0", "high": "120" }
+    },
+    "variableReference": [
+      {
+        "urn": "urn:ddi:example.agency:var-001:1.0.0",
+        "id": "var-001",
+        "agencyID": "example.agency",
+        "version": "1.0.0",
+        "typeOfObject": "Variable"
+      }
+    ],
+    "isUniversallyUnique": true
+  },
+  {
+    "urn": "urn:ddi:example.agency:q-sex-001:1.0.0",
+    "id": "q-sex-001",
+    "agencyID": "example.agency",
+    "version": "1.0.0",
+    "typeOfObject": "QuestionItem",
+    "name": [
+      { "lang": "en", "value": "SEX_Q" },
+      { "lang": "fr", "value": "SEX_Q" }
+    ],
+    "label": [
+      { "lang": "en", "value": "Sex question" },
+      { "lang": "fr", "value": "Question sexe" }
+    ],
+    "questionText": [
+      { "lang": "en", "value": "What is your sex?" },
+      { "lang": "fr", "value": "Quel est votre sexe ?" }
+    ],
+    "responseDomain": {
+      "type": "CodeDomain",
+      "codeListReference": {
+        "urn": "urn:ddi:example.agency:cl-001:1.0.0",
+        "id": "cl-001",
+        "agencyID": "example.agency",
+        "version": "1.0.0",
+        "typeOfObject": "CodeList"
+      }
+    },
+    "variableReference": [
+      {
+        "urn": "urn:ddi:example.agency:var-002:1.0.0",
+        "id": "var-002",
+        "agencyID": "example.agency",
+        "version": "1.0.0",
+        "typeOfObject": "Variable"
+      }
+    ],
+    "isUniversallyUnique": true
+  },
+  {
+    "urn": "urn:ddi:example.agency:q-comment-001:1.0.0",
+    "id": "q-comment-001",
+    "agencyID": "example.agency",
+    "version": "1.0.0",
+    "typeOfObject": "QuestionItem",
+    "name": [
+      { "lang": "en", "value": "COMMENT_Q" }
+    ],
+    "label": [
+      { "lang": "en", "value": "Free-text comment" },
+      { "lang": "fr", "value": "Commentaire libre" }
+    ],
+    "questionText": [
+      { "lang": "en", "value": "Any additional comments?" },
+      { "lang": "fr", "value": "Des commentaires supplémentaires ?" }
+    ],
+    "responseDomain": {
+      "type": "TextDomain",
+      "maxLength": "500"
+    },
+    "isUniversallyUnique": true
+  }
+]
