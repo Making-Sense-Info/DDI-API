@@ -9,7 +9,7 @@ info:
 
     **Target scope (future versions of this API):** support **DDI Codebook** (DDI-C), **DDI Lifecycle** (DDI-L), and **DDI Cross Domain Integration** (DDI-CDI), with explicit product and DDI version selection (e.g. via path prefix or content negotiation). This v1 contract does not yet expose that dimension.
 
-    This API provides access to DDI-L structure resources including study units, physical instances, datasets, variables, concepts, and schemes.
+    This API provides access to DDI-L structure resources including study units, physical instances, datasets, variables, concepts, schemes, questions, and instruments (questionnaires / control constructs).
 
     ## Aggregated catalog vs single item
 
@@ -114,6 +114,10 @@ tags:
     description: Code list groups (member references).
   - name: Physical Instances
     description: Physical instances (data files).
+  - name: Questions
+    description: Survey questions (QuestionItem / QuestionGrid) with response domains.
+  - name: Instruments
+    description: Collection instruments (questionnaires) with ControlConstructScheme.
   - name: Datasets
     description: Datasets.
 
@@ -858,6 +862,97 @@ paths:
         "200":
           $ref: "#/components/responses/200-physical-instance"
 
+
+  /questions:
+    get:
+      summary: "Get questions"
+      tags:
+        - Questions
+      description: |
+        Retrieve survey questions (`d:QuestionItem` / `d:QuestionGrid`).
+
+        Making Sense profile includes response domains (`CodeDomain`, `NumericDomain`,
+        `TextDomain`, `DateTimeDomain`) and may expose `variableReference` (profile extension).
+
+        Results are always paginated (`offset` / `limit`; see **Pagination**).
+      parameters:
+        - $ref: "#/components/parameters/urn"
+        - $ref: "#/components/parameters/agencyID"
+        - $ref: "#/components/parameters/resourceID"
+        - $ref: "#/components/parameters/version"
+        - $ref: "#/components/parameters/questionID"
+        - $ref: "#/components/parameters/references"
+        - $ref: "#/components/parameters/offset"
+        - $ref: "#/components/parameters/limit"
+      responses:
+        <<: *common_responses
+        "200":
+          $ref: "#/components/responses/200-questions"
+
+  /questions/{questionID}:
+    get:
+      summary: "Get question by ID"
+      tags:
+        - Questions
+      description: |
+        Retrieve a specific question. Path may be a URN or a plain ID
+        (plain ID requires `agencyID` and `version`).
+      parameters:
+        - $ref: "#/components/parameters/questionID-path"
+        - $ref: "#/components/parameters/agencyID"
+        - $ref: "#/components/parameters/version"
+        - $ref: "#/components/parameters/references"
+      responses:
+        <<: *common_responses
+        "200":
+          $ref: "#/components/responses/200-question"
+
+  /instruments:
+    get:
+      summary: "Get instruments"
+      tags:
+        - Instruments
+      description: |
+        Retrieve collection instruments (`d:Instrument`) with nested `controlConstructScheme`
+        (Sequence, QuestionConstruct, IfThenElse, StatementItem, ComputationItem, Loop).
+
+        `references=children` materializes referenced Questions as ResourcePackage siblings /
+        JSON `included`. `references=all` also expands Variables / CodeLists linked from those
+        questions.
+
+        Results are always paginated (`offset` / `limit`; see **Pagination**).
+      parameters:
+        - $ref: "#/components/parameters/urn"
+        - $ref: "#/components/parameters/agencyID"
+        - $ref: "#/components/parameters/resourceID"
+        - $ref: "#/components/parameters/version"
+        - $ref: "#/components/parameters/instrumentID"
+        - $ref: "#/components/parameters/references"
+        - $ref: "#/components/parameters/offset"
+        - $ref: "#/components/parameters/limit"
+      responses:
+        <<: *common_responses
+        "200":
+          $ref: "#/components/responses/200-instruments"
+
+  /instruments/{instrumentID}:
+    get:
+      summary: "Get instrument by ID"
+      tags:
+        - Instruments
+      description: |
+        Retrieve a specific instrument and its ControlConstructScheme.
+        Path may be a URN or a plain ID (plain ID requires `agencyID` and `version`).
+      parameters:
+        - $ref: "#/components/parameters/instrumentID-path"
+        - $ref: "#/components/parameters/agencyID"
+        - $ref: "#/components/parameters/version"
+        - $ref: "#/components/parameters/references"
+      responses:
+        <<: *common_responses
+        "200":
+          $ref: "#/components/responses/200-instrument"
+
   /datasets:
     get:
       summary: "Get datasets"
@@ -1502,6 +1597,52 @@ components:
         examples:
           - "urn:ddi:example.agency:codelistgroup-001:1.0.0"
           - "codelistgroup-001"
+    questionID:
+      in: query
+      name: questionID
+      description: Filter by question ID (URN or plain ID with agencyID/version).
+      required: false
+      schema:
+        type: array
+        items:
+          type: string
+          pattern: "^urn:ddi:.+:.+:.+$|^[^:]+$"
+      style: form
+      explode: false
+    questionID-path:
+      in: path
+      name: questionID
+      description: Question id — URN or plain ID (plain ID requires agencyID and version).
+      required: true
+      schema:
+        type: string
+        pattern: "^urn:ddi:.+:.+:.+$|^[^:]+$"
+        examples:
+          - "urn:ddi:example.agency:q-age-001:1.0.0"
+          - "q-age-001"
+    instrumentID:
+      in: query
+      name: instrumentID
+      description: Filter by instrument ID (URN or plain ID with agencyID/version).
+      required: false
+      schema:
+        type: array
+        items:
+          type: string
+          pattern: "^urn:ddi:.+:.+:.+$|^[^:]+$"
+      style: form
+      explode: false
+    instrumentID-path:
+      in: path
+      name: instrumentID
+      description: Instrument id — URN or plain ID (plain ID requires agencyID and version).
+      required: true
+      schema:
+        type: string
+        pattern: "^urn:ddi:.+:.+:.+$|^[^:]+$"
+        examples:
+          - "urn:ddi:example.agency:instr-aq-001:1.0.0"
+          - "instr-aq-001"
     physicalInstanceID:
       in: query
       name: physicalInstanceID
@@ -2025,6 +2166,8 @@ components:
               - $ref: "#/components/schemas/StudyUnit"
               - $ref: "#/components/schemas/PhysicalInstance"
               - $ref: "#/components/schemas/DataSet"
+              - $ref: "#/components/schemas/Question"
+              - $ref: "#/components/schemas/Instrument"
     "200-study-units":
       description: OK - List of study units
       headers:
@@ -2165,6 +2308,38 @@ components:
         application/vnd.ddi.structure+json;version=3.3:
           schema:
             $ref: "#/components/schemas/PhysicalInstance"
+    "200-questions":
+      description: OK - List of questions
+      headers:
+        <<: *pagination_headers
+      content:
+        application/vnd.ddi.structure+json;version=3.3:
+          schema:
+            type: array
+            items:
+              $ref: "#/components/schemas/Question"
+    "200-question":
+      description: OK - Single question
+      content:
+        application/vnd.ddi.structure+json;version=3.3:
+          schema:
+            $ref: "#/components/schemas/Question"
+    "200-instruments":
+      description: OK - List of instruments
+      headers:
+        <<: *pagination_headers
+      content:
+        application/vnd.ddi.structure+json;version=3.3:
+          schema:
+            type: array
+            items:
+              $ref: "#/components/schemas/Instrument"
+    "200-instrument":
+      description: OK - Single instrument
+      content:
+        application/vnd.ddi.structure+json;version=3.3:
+          schema:
+            $ref: "#/components/schemas/Instrument"
     "200-datasets":
       description: OK - List of datasets
       headers:
@@ -3662,6 +3837,14 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/DataSet"
+        questions:
+          type: array
+          items:
+            $ref: "#/components/schemas/Question"
+        instruments:
+          type: array
+          items:
+            $ref: "#/components/schemas/Instrument"
     Identifier:
       type: object
       description: |
@@ -3916,7 +4099,12 @@ components:
           description: |
             The full PhysicalInstance objects (returned when `references=children` or `references=all`).
             
-            This property is only present when `references` is not `none'.
+            This property is only present when `references` is not `none`.
+        instrumentReference:
+          type: array
+          items:
+            $ref: "#/components/schemas/Reference"
+          description: References to Instruments (questionnaires) used by this study.
         isUniversallyUnique:
           type: boolean
           description: Whether the study unit has a universally unique identifier
@@ -4110,7 +4298,7 @@ components:
           description: |
             The full VariableScheme object (returned when `references=children` or `references=all`).
             
-            This property is only present when `references` is not `none'.
+            This property is only present when `references` is not `none`.
         physicalInstanceReference:
           $ref: "#/components/schemas/Reference"
           description: |
@@ -4122,7 +4310,7 @@ components:
           description: |
             The full PhysicalInstance object (returned when `references=children` or `references=all`).
             
-            This property is only present when `references` is not `none'.
+            This property is only present when `references` is not `none`.
         isUniversallyUnique:
           type: boolean
           description: Whether the dataset has a universally unique identifier
@@ -4158,3 +4346,194 @@ components:
           typeOfObject: "PhysicalInstance"
         isUniversallyUnique: true
 
+
+    Question:
+      type: object
+      description: |
+        Survey question (`d:QuestionItem` or `d:QuestionGrid`). Making Sense profile.
+      xml:
+        name: d:QuestionItem
+      properties:
+        urn:
+          type: string
+        id:
+          type: string
+        agencyID:
+          type: string
+        version:
+          type: string
+        typeOfObject:
+          type: string
+          enum: [QuestionItem, QuestionGrid]
+        name:
+          type: array
+          items:
+            $ref: "#/components/schemas/Label"
+        label:
+          type: array
+          items:
+            $ref: "#/components/schemas/Label"
+        description:
+          type: array
+          items:
+            $ref: "#/components/schemas/Description"
+        questionText:
+          type: array
+          items:
+            $ref: "#/components/schemas/Label"
+        instructionText:
+          type: array
+          items:
+            $ref: "#/components/schemas/Label"
+        responseDomain:
+          $ref: "#/components/schemas/ResponseDomain"
+        conceptReference:
+          type: array
+          items:
+            $ref: "#/components/schemas/Reference"
+        variableReference:
+          type: array
+          items:
+            $ref: "#/components/schemas/Reference"
+          description: Making Sense profile extension (strict DDI links Variable to Question).
+        included:
+          type: array
+          items:
+            type: object
+          description: Materialized targets when references=children|all
+        isUniversallyUnique:
+          type: boolean
+      required: [id, typeOfObject]
+    ResponseDomain:
+      type: object
+      description: Answer format for a Question.
+      properties:
+        type:
+          type: string
+          enum: [CodeDomain, NumericDomain, TextDomain, DateTimeDomain]
+        codeListReference:
+          $ref: "#/components/schemas/Reference"
+        numberRange:
+          type: object
+          properties:
+            low:
+              type: string
+            high:
+              type: string
+        maxLength:
+          type: string
+        dateTypeCode:
+          type: string
+    Instrument:
+      type: object
+      description: |
+        Collection instrument (`d:Instrument`) with ControlConstructScheme.
+      xml:
+        name: d:Instrument
+      properties:
+        urn:
+          type: string
+        id:
+          type: string
+        agencyID:
+          type: string
+        version:
+          type: string
+        typeOfObject:
+          type: string
+          enum: [Instrument]
+        name:
+          type: array
+          items:
+            $ref: "#/components/schemas/Label"
+        label:
+          type: array
+          items:
+            $ref: "#/components/schemas/Label"
+        description:
+          type: array
+          items:
+            $ref: "#/components/schemas/Description"
+        typeOfInstrument:
+          type: string
+        studyUnitReference:
+          $ref: "#/components/schemas/Reference"
+        controlConstructReference:
+          type: array
+          items:
+            $ref: "#/components/schemas/Reference"
+        controlConstructScheme:
+          $ref: "#/components/schemas/ControlConstructScheme"
+        included:
+          type: array
+          items:
+            type: object
+          description: Questions (and vars/code lists on references=all)
+        isUniversallyUnique:
+          type: boolean
+      required: [id]
+    ControlConstructScheme:
+      type: object
+      description: Scheme of control constructs for an Instrument.
+      properties:
+        urn:
+          type: string
+        id:
+          type: string
+        agencyID:
+          type: string
+        version:
+          type: string
+        typeOfObject:
+          type: string
+          enum: [ControlConstructScheme]
+        name:
+          type: array
+          items:
+            $ref: "#/components/schemas/Label"
+        controlConstructs:
+          type: array
+          items:
+            $ref: "#/components/schemas/ControlConstruct"
+    ControlConstruct:
+      type: object
+      description: Sequence | QuestionConstruct | IfThenElse | StatementItem | ComputationItem | Loop
+      properties:
+        urn:
+          type: string
+        id:
+          type: string
+        agencyID:
+          type: string
+        version:
+          type: string
+        typeOfObject:
+          type: string
+          enum: [Sequence, QuestionConstruct, IfThenElse, StatementItem, ComputationItem, Loop]
+        name:
+          type: array
+          items:
+            $ref: "#/components/schemas/Label"
+        label:
+          type: array
+          items:
+            $ref: "#/components/schemas/Label"
+        controlConstructReference:
+          type: array
+          items:
+            $ref: "#/components/schemas/Reference"
+        questionReference:
+          $ref: "#/components/schemas/Reference"
+        ifCondition:
+          type: object
+          properties:
+            programLanguage:
+              type: string
+            command:
+              type: string
+        thenConstructReference:
+          $ref: "#/components/schemas/Reference"
+        displayText:
+          type: array
+          items:
+            $ref: "#/components/schemas/Label"
