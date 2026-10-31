@@ -77,6 +77,12 @@ function collectRefOnlySiblings(obj) {
   if (type === 'CategoryGroup' || obj.categoryReferences) take(obj.categories);
   if (type === 'Group' || obj.studyUnitReferences) take(obj.studyUnits);
 
+  // Questionnaire tree: CCS stays sibling of Instrument; Questions via included
+  if (obj.controlConstructScheme) take(obj.controlConstructScheme);
+  if (Array.isArray(obj.controlConstructScheme?.controlConstructs)) {
+    // members stay inside scheme (embed allowed)
+  }
+
   return siblings;
 }
 
@@ -227,6 +233,26 @@ function convertObjectToDDI(parent, obj) {
       case 's:StudyUnit':
         // StudyUnit uses Citation, not *Name — handled below if citation present
         break;
+      case 'd:QuestionItem':
+        appendName(element, 'd:QuestionItemName', obj.name);
+        break;
+      case 'd:QuestionGrid':
+        appendName(element, 'd:QuestionGridName', obj.name);
+        break;
+      case 'd:Instrument':
+        appendName(element, 'd:InstrumentName', obj.name);
+        break;
+      case 'd:ControlConstructScheme':
+        appendName(element, 'd:ControlConstructSchemeName', obj.name);
+        break;
+      case 'd:Sequence':
+      case 'd:QuestionConstruct':
+      case 'd:IfThenElse':
+      case 'd:StatementItem':
+      case 'd:ComputationItem':
+      case 'd:Loop':
+        appendName(element, 'd:ConstructName', obj.name);
+        break;
       default:
         break;
     }
@@ -364,8 +390,96 @@ function convertObjectToDDI(parent, obj) {
       title.ele('r:String', String(obj.title));
     }
   }
+  if (elementName === 's:StudyUnit') {
+    const instrRefs = [].concat(obj.instrumentReference || []);
+    instrRefs.forEach(ref => addReference(element, 'r:InstrumentReference', ref, 'Instrument'));
+  }
+
+  // QuestionItem / QuestionGrid (Making Sense profile)
+  if (elementName === 'd:QuestionItem' || elementName === 'd:QuestionGrid') {
+    if (Array.isArray(obj.questionText)) {
+      obj.questionText.forEach(t => {
+        const qt = element.ele('d:QuestionText');
+        qt.ele('d:LiteralText').ele('d:Text', t.value).att('xml:lang', t.lang);
+      });
+    }
+    if (obj.responseDomain) {
+      appendResponseDomain(element, obj.responseDomain);
+    }
+    [].concat(obj.conceptReference || []).forEach(ref =>
+      addReference(element, 'r:ConceptReference', ref, 'Concept'));
+    // Profile extension (not in strict QuestionItem content model): VariableReference
+    [].concat(obj.variableReference || []).forEach(ref =>
+      addReference(element, 'r:VariableReference', ref, 'Variable'));
+  }
+
+  // Instrument + ControlConstructScheme
+  if (elementName === 'd:Instrument') {
+    if (obj.typeOfInstrument) {
+      element.ele('d:TypeOfInstrument', obj.typeOfInstrument);
+    }
+    addReference(element, 'r:StudyUnitReference', obj.studyUnitReference, 'StudyUnit');
+    [].concat(obj.controlConstructReference || []).forEach(ref =>
+      addReference(element, 'd:ControlConstructReference', ref, typeOf(ref, 'Sequence')));
+  }
+
+  if (elementName === 'd:ControlConstructScheme') {
+    (obj.controlConstructs || []).forEach(cc => convertObjectToDDI(element, cc));
+  }
+
+  if (elementName === 'd:Sequence') {
+    [].concat(obj.controlConstructReference || []).forEach(ref =>
+      addReference(element, 'd:ControlConstructReference', ref, typeOf(ref, 'ControlConstruct')));
+  }
+  if (elementName === 'd:QuestionConstruct') {
+    addReference(element, 'r:QuestionReference', obj.questionReference, 'QuestionItem');
+  }
+  if (elementName === 'd:IfThenElse') {
+    if (obj.ifCondition) {
+      const ifEl = element.ele('d:IfCondition');
+      const cmd = ifEl.ele('r:CommandCode').ele('r:Command');
+      if (obj.ifCondition.programLanguage) {
+        cmd.ele('r:ProgramLanguage', obj.ifCondition.programLanguage);
+      }
+      if (obj.ifCondition.command) {
+        cmd.ele('r:CommandContent', obj.ifCondition.command);
+      }
+    }
+    addReference(element, 'd:ThenConstructReference', obj.thenConstructReference, 'ControlConstruct');
+  }
+  if (elementName === 'd:StatementItem') {
+    if (Array.isArray(obj.displayText)) {
+      obj.displayText.forEach(t => {
+        const dt = element.ele('d:DisplayText');
+        dt.ele('d:LiteralText').ele('d:Text', t.value).att('xml:lang', t.lang);
+      });
+    }
+  }
 
   return element;
+}
+
+function appendResponseDomain(parent, domain) {
+  if (!domain || !domain.type) return;
+  const type = domain.type;
+  if (type === 'CodeDomain') {
+    const el = parent.ele('d:CodeDomain');
+    addReference(el, 'r:CodeListReference', domain.codeListReference, 'CodeList');
+  } else if (type === 'NumericDomain') {
+    const el = parent.ele('d:NumericDomain');
+    const range = domain.numberRange;
+    if (range && (range.low !== undefined || range.high !== undefined)) {
+      const r = el.ele('r:NumberRange');
+      if (range.low !== undefined) r.ele('r:Low', String(range.low));
+      if (range.high !== undefined) r.ele('r:High', String(range.high));
+    }
+  } else if (type === 'TextDomain') {
+    const el = parent.ele('d:TextDomain');
+    if (domain.maxLength !== undefined) el.att('maxLength', String(domain.maxLength));
+  } else if (type === 'DateTimeDomain') {
+    const el = parent.ele('d:DateTimeDomain');
+    el.ele('r:DateTypeCode', domain.dateTypeCode || 'Gregorian');
+  }
 }
 
 function appendMemberArray(element, members, stubElementName, typeName) {
@@ -501,6 +615,17 @@ function getDDIElementName(obj) {
       case 'CodeListGroup': return 'l:CodeListGroup';
       case 'PhysicalInstance': return 'pi:PhysicalInstance';
       case 'DataSet': return 'i:DataSet';
+      case 'QuestionItem': return 'd:QuestionItem';
+      case 'QuestionGrid': return 'd:QuestionGrid';
+      case 'Instrument': return 'd:Instrument';
+      case 'ControlConstructScheme': return 'd:ControlConstructScheme';
+      case 'Sequence': return 'd:Sequence';
+      case 'QuestionConstruct': return 'd:QuestionConstruct';
+      case 'IfThenElse': return 'd:IfThenElse';
+      case 'StatementItem': return 'd:StatementItem';
+      case 'ComputationItem': return 'd:ComputationItem';
+      case 'Loop': return 'd:Loop';
+      case 'DataCollection': return 'd:DataCollection';
       default: break;
     }
   }

@@ -218,7 +218,9 @@ function buildItemCatalog(query) {
     ['conceptGroups', 'concept-groups.json', null],
     ['codeListGroups', 'code-list-groups.json', null],
     ['physicalInstances', 'physical-instances.json', 'physical-instances'],
-    ['dataSets', 'datasets.json', 'datasets']
+    ['dataSets', 'datasets.json', 'datasets'],
+    ['questions', 'questions.json', null],
+    ['instruments', 'instruments.json', null]
   ];
 
   const bundle = {};
@@ -249,7 +251,9 @@ const ITEM_SINGLE_SEARCH_ORDER = [
   ['concept-groups.json', 'conceptGroup'],
   ['code-list-groups.json', 'codeListGroup'],
   ['physical-instances.json', 'physicalInstance'],
-  ['datasets.json', 'dataSet']
+  ['datasets.json', 'dataSet'],
+  ['questions.json', 'question'],
+  ['instruments.json', 'instrument']
 ];
 
 /**
@@ -628,7 +632,10 @@ function getMockDataForType(typeOfObject) {
     'ConceptGroup': 'concept-groups.json',
     'CodeListGroup': 'code-list-groups.json',
     'PhysicalInstance': 'physical-instances.json',
-    'DataSet': 'datasets.json'
+    'DataSet': 'datasets.json',
+    'QuestionItem': 'questions.json',
+    'QuestionGrid': 'questions.json',
+    'Instrument': 'instruments.json'
   };
   return typeMap[typeOfObject] || null;
 }
@@ -1014,6 +1021,92 @@ function setPaginationHeaders(req, res, { total, offset, limit }) {
   if (links.length > 0) {
     res.set('Link', links.join(', '));
   }
+}
+
+function findByRef(collection, ref) {
+  if (!ref || !collection) return null;
+  const id = ref.id || (ref.urn && ref.urn.split(':')[3]);
+  const urn = ref.urn;
+  return collection.find(item =>
+    (urn && item.urn === urn) || (id && item.id === id)
+  ) || null;
+}
+
+/** Keep *Reference slots; put materialized targets under `included` (REFERENCES.md). */
+function resolveQuestionReferences(question, level) {
+  if (!level || level === 'none') return question;
+  const out = JSON.parse(JSON.stringify(question));
+  const included = [];
+  const push = (obj) => {
+    if (!obj) return;
+    if (included.some(i => i.urn && i.urn === obj.urn)) return;
+    included.push(obj);
+  };
+  const variables = loadMock('variables.json') || [];
+  const codeLists = loadMock('code-lists.json') || [];
+  const concepts = loadMock('concepts.json') || [];
+  const refs = [].concat(out.variableReference || []);
+  for (const ref of refs) {
+    push(findByRef(variables, ref));
+  }
+  if (out.responseDomain?.codeListReference) {
+    push(findByRef(codeLists, out.responseDomain.codeListReference));
+  }
+  for (const ref of [].concat(out.conceptReference || [])) {
+    push(findByRef(concepts, ref));
+  }
+  if (level === 'all') {
+    for (const v of included.filter(i => i.typeOfObject === 'Variable' || i.representation)) {
+      if (v.conceptReference) push(findByRef(concepts, v.conceptReference));
+      const clRef = v.representation?.codeRepresentation?.codeListReference;
+      if (clRef) push(findByRef(codeLists, clRef));
+    }
+  }
+  if (included.length) out.included = included;
+  return out;
+}
+
+function collectQuestionIdsFromInstrument(instrument) {
+  const ids = new Set();
+  const scheme = instrument.controlConstructScheme;
+  const constructs = scheme?.controlConstructs || [];
+  for (const cc of constructs) {
+    const qref = cc.questionReference;
+    if (qref?.id) ids.add(qref.id);
+    if (qref?.urn) ids.add(qref.urn);
+  }
+  return ids;
+}
+
+function resolveInstrumentReferences(instrument, level) {
+  if (!level || level === 'none') return instrument;
+  const out = JSON.parse(JSON.stringify(instrument));
+  const included = [];
+  const push = (obj) => {
+    if (!obj) return;
+    if (included.some(i => i.urn && i.urn === obj.urn)) return;
+    included.push(obj);
+  };
+  const questions = loadMock('questions.json') || [];
+  const qKeys = collectQuestionIdsFromInstrument(out);
+  for (const q of questions) {
+    if (qKeys.has(q.id) || qKeys.has(q.urn)) {
+      push(level === 'all' ? resolveQuestionReferences(q, 'all') : q);
+    }
+  }
+  // Flatten nested included from questions when all
+  if (level === 'all') {
+    const nested = [];
+    for (const item of included) {
+      if (Array.isArray(item.included)) {
+        nested.push(...item.included);
+        delete item.included;
+      }
+    }
+    nested.forEach(push);
+  }
+  if (included.length) out.included = included;
+  return out;
 }
 
 /** Filter, page, optionally resolve references, then send a collection GET. */
@@ -1481,6 +1574,46 @@ app.get('/ddi/v1/physical-instances/:physicalInstanceID', (req, res) => {
   }
   const resolved = resolveReferences(result.item, references);
   sendResponse(req, res, resolved, 'physicalInstance');
+});
+
+// Questions (Making Sense profile — response domains + optional variableReference)
+app.get('/ddi/v1/questions', (req, res) => {
+  serveCollection(req, res, loadMock('questions.json'), null, 'questions');
+});
+
+app.get('/ddi/v1/questions/:questionID', (req, res) => {
+  const { questionID } = req.params;
+  const references = req.query.references || 'none';
+  const data = loadMock('questions.json');
+  const result = findResourceForRequest(data, questionID, req.query);
+  if (result.error === 'badrequest') {
+    return res.status(400).json({ error: 'Bad Request', message: result.message });
+  }
+  if (!result.item) {
+    return res.status(404).json({ error: 'Question not found' });
+  }
+  const resolved = resolveQuestionReferences(result.item, references);
+  sendResponse(req, res, resolved, 'question');
+});
+
+// Instruments (+ ControlConstructScheme; references=children|all materialize Questions / linked items)
+app.get('/ddi/v1/instruments', (req, res) => {
+  serveCollection(req, res, loadMock('instruments.json'), null, 'instruments');
+});
+
+app.get('/ddi/v1/instruments/:instrumentID', (req, res) => {
+  const { instrumentID } = req.params;
+  const references = req.query.references || 'none';
+  const data = loadMock('instruments.json');
+  const result = findResourceForRequest(data, instrumentID, req.query);
+  if (result.error === 'badrequest') {
+    return res.status(400).json({ error: 'Bad Request', message: result.message });
+  }
+  if (!result.item) {
+    return res.status(404).json({ error: 'Instrument not found' });
+  }
+  const resolved = resolveInstrumentReferences(result.item, references);
+  sendResponse(req, res, resolved, 'instrument');
 });
 
 // Datasets endpoints
