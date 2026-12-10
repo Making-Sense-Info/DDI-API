@@ -1,0 +1,53 @@
+[
+  {
+    "urn": "urn:ddi:example.agency:mi-height-001:1.0.0",
+    "id": "mi-height-001",
+    "agencyID": "example.agency",
+    "version": "1.0.0",
+    "typeOfObject": "MeasurementItem",
+    "name": [
+      { "lang": "en", "value": "MI_HEIGHT" },
+      { "lang": "fr", "value": "MI_HEIGHT" }
+    ],
+    "label": [
+      { "lang": "en", "value": "Height" },
+      { "lang": "fr", "value": "Taille" }
+    ],
+    "intent": [
+      { "lang": "en", "value": "Standing height measurement" },
+      { "lang": "fr", "value": "Mesure de la taille debout" }
+    ],
+    "measureUnit": "cm",
+    "variableReference": [
+      {
+        "urn": "urn:ddi:example.agency:var-001:1.0.0",
+        "id": "var-001",
+        "agencyID": "example.agency",
+        "version": "1.0.0",
+        "typeOfObject": "Variable"
+      }
+    ],
+    "isUniversallyUnique": true
+  },
+  {
+    "urn": "urn:ddi:example.agency:mi-weight-001:1.0.0",
+    "id": "mi-weight-001",
+    "agencyID": "example.agency",
+    "version": "1.0.0",
+    "typeOfObject": "MeasurementItem",
+    "name": [
+      { "lang": "en", "value": "MI_WEIGHT" },
+      { "lang": "fr", "value": "MI_WEIGHT" }
+    ],
+    "label": [
+      { "lang": "en", "value": "Weight" },
+      { "lang": "fr", "value": "Poids" }
+    ],
+    "intent": [
+      { "lang": "en", "value": "Body weight measurement" },
+      { "lang": "fr", "value": "Mesure du poids corporel" }
+    ],
+    "measureUnit": "kg",
+    "isUniversallyUnique": true
+  }
+]
