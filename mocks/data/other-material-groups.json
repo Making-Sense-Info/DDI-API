@@ -1,0 +1,34 @@
+[
+  {
+    "urn": "urn:ddi:example.agency:othermaterialgroup-001:1.0.0",
+    "id": "othermaterialgroup-001",
+    "agencyID": "example.agency",
+    "version": "1.0.0",
+    "typeOfObject": "OtherMaterialGroup",
+    "name": [
+      { "lang": "en", "value": "Field documents" },
+      { "lang": "fr", "value": "Documents de terrain" }
+    ],
+    "label": [
+      { "lang": "en", "value": "Fieldwork documentation materials" },
+      { "lang": "fr", "value": "Documents de documentation de terrain" }
+    ],
+    "otherMaterialReferences": [
+      {
+        "urn": "urn:ddi:example.agency:om-codebook-001:1.0.0",
+        "id": "om-codebook-001",
+        "agencyID": "example.agency",
+        "version": "1.0.0",
+        "typeOfObject": "OtherMaterial"
+      },
+      {
+        "urn": "urn:ddi:example.agency:om-questionnaire-001:1.0.0",
+        "id": "om-questionnaire-001",
+        "agencyID": "example.agency",
+        "version": "1.0.0",
+        "typeOfObject": "OtherMaterial"
+      }
+    ],
+    "isUniversallyUnique": true
+  }
+]

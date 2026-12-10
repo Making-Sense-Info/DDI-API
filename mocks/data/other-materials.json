@@ -1,0 +1,46 @@
+[
+  {
+    "urn": "urn:ddi:example.agency:om-codebook-001:1.0.0",
+    "id": "om-codebook-001",
+    "agencyID": "example.agency",
+    "version": "1.0.0",
+    "typeOfObject": "OtherMaterial",
+    "name": [
+      { "lang": "en", "value": "OM_CODEBOOK" },
+      { "lang": "fr", "value": "OM_CODEBOOK" }
+    ],
+    "label": [
+      { "lang": "en", "value": "Study codebook" },
+      { "lang": "fr", "value": "Codebook de l'étude" }
+    ],
+    "description": [
+      { "lang": "en", "value": "PDF codebook describing variables and coding rules" },
+      { "lang": "fr", "value": "Codebook PDF décrivant les variables et les règles de codage" }
+    ],
+    "typeOfMaterial": "Document",
+    "url": "https://example.org/materials/health-survey-2023-codebook.pdf",
+    "isUniversallyUnique": true
+  },
+  {
+    "urn": "urn:ddi:example.agency:om-questionnaire-001:1.0.0",
+    "id": "om-questionnaire-001",
+    "agencyID": "example.agency",
+    "version": "1.0.0",
+    "typeOfObject": "OtherMaterial",
+    "name": [
+      { "lang": "en", "value": "OM_QUESTIONNAIRE" },
+      { "lang": "fr", "value": "OM_QUESTIONNAIRE" }
+    ],
+    "label": [
+      { "lang": "en", "value": "Paper questionnaire" },
+      { "lang": "fr", "value": "Questionnaire papier" }
+    ],
+    "description": [
+      { "lang": "en", "value": "Scanned paper questionnaire used in the field" },
+      { "lang": "fr", "value": "Questionnaire papier scanné utilisé sur le terrain" }
+    ],
+    "typeOfMaterial": "Questionnaire",
+    "externalURLReference": "https://example.org/materials/health-survey-2023-questionnaire.pdf",
+    "isUniversallyUnique": true
+  }
+]
