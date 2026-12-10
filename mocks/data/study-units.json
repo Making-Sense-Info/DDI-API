@@ -41,6 +41,30 @@
       }
     ],
     "versionDate": "2023-06-15",
+    "typeOfObject": "StudyUnit",
+    "measurementSchemeReference": {
+      "urn": "urn:ddi:example.agency:measurementscheme-001:1.0.0",
+      "id": "measurementscheme-001",
+      "agencyID": "example.agency",
+      "version": "1.0.0",
+      "typeOfObject": "MeasurementScheme"
+    },
+    "relatedOtherMaterialReference": [
+      {
+        "urn": "urn:ddi:example.agency:om-codebook-001:1.0.0",
+        "id": "om-codebook-001",
+        "agencyID": "example.agency",
+        "version": "1.0.0",
+        "typeOfObject": "OtherMaterial"
+      },
+      {
+        "urn": "urn:ddi:example.agency:om-questionnaire-001:1.0.0",
+        "id": "om-questionnaire-001",
+        "agencyID": "example.agency",
+        "version": "1.0.0",
+        "typeOfObject": "OtherMaterial"
+      }
+    ],
     "dataSetReference": [
       {
         "urn": "urn:ddi:example.agency:dataset-001:1.0.0",
