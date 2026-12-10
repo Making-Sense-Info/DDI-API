@@ -63,3 +63,9 @@ You can also paste `ddi-rest.yaml` into [Swagger Editor](https://editor.swagger.
 - [Roadmap](https://github.com/orgs/Making-Sense-Info/projects/6)
 - [Issues](https://github.com/Making-Sense-Info/DDI-API/issues)
 - [Discussions](https://github.com/Making-Sense-Info/DDI-API/discussions)
+
+## AI usage
+
+Some drafting and coding tasks may use large language models as assistive tools.
+
+Humans remain responsible for design choices, review, and what is committed to this repository.
