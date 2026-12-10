@@ -48,10 +48,11 @@ info:
     - **Category** / **CategoryScheme**: `l:Category`, `l:CategoryScheme` (+ `l:CategorySchemeName` when named).
     - **Schemes**: `c:ConceptScheme` / `l:VariableScheme` / `l:CodeListScheme` / `l:CategoryScheme` with matching `*SchemeName`. Member arrays are Identifiers in JSON (`references=none`); when resolved or converted from full objects, Mekong embeds full children. Identifier-only XML uses a URN stub of the child type.
     - **Groups** (inside schemes, Mekong): `c:ConceptGroup` with `r:ConceptReference` members; `l:VariableGroup` with `l:TypeOfVariableGroup`, optional `r:ConceptReference`, and `r:VariableReference` members.
-    - **First-class group lists**: `GET /variable-groups`, `/concept-groups`, `/code-list-groups`, `/measurement-groups`, `/other-material-groups`, and `GET /study-groups` (`g:Group` with `r:StudyUnitReference` members for study series; optional `r:MeasurementSchemeReference` when the packaging group lists MeasurementItems). Same pagination and `references` behaviour as other list endpoints.
+    - **First-class group lists**: `GET /variable-groups`, `/concept-groups`, `/code-list-groups`, `/measurement-groups`, `/other-material-groups`, and `GET /study-groups` (`g:Group` packaging with optional `g:TypeOfGroup` Catalog|Dataset; children `r:PhysicalInstanceReference*` / `r:StudyUnitReference*` / `r:GroupReference*` in XSD order; optional `r:MeasurementSchemeReference` when the packaging group lists MeasurementItems; Instrument memberships are **not** `g:Group` children). Same pagination and `references` behaviour as other list endpoints.
     - **Universes**: `/universes`, `/universe-schemes`, `/universe-groups` (`c:Universe` with `c:TypeOfUnit`). StudyUnit, `g:Group`, Variable and item groups link via `r:UniverseReference`; `references=children|all` adds the `c:Universe` siblings. Groups follow `catalog.universe.groups` (off by default).
     - **Other materials**: `/other-materials`, `/other-material-schemes`, `/other-material-groups`. ResourcePackage XSD order places `r:OtherMaterialScheme` before logical products; any versionable item (StudyUnit, Group, Variable, MeasurementItem, QuestionItem, Instrument, item groups) links via `r:RelatedOtherMaterialReference` (JSON `relatedOtherMaterialReference`, array); `references=children|all` returns the targets in `included`.
     - Identity: JSON `agencyID` maps to XML **`r:Agency`** (not `r:AgencyID`). Default Mekong packages often emit URN (+ optional `r:UserID`) only.
+    - **User attribute pairs**: essentially every Identifiable/Versionable can carry `r:UserAttributePair` (JSON `userAttributePair`, array of `attributeKey` / `attributeValue` CodeValue objects — DDI `StandardKeyValuePairType`). Same scope as `relatedOtherMaterialReference`. Pairs are inline on the object (no `/user-attribute-pairs` collection).
 
     ## Resolving `references` (DDI 3.3 content models)
 
@@ -694,10 +695,12 @@ paths:
 
         Children follow DDI-L 3.3 `g:Group` content order: `r:PhysicalInstanceReference*`,
         `r:StudyUnitReference*`, `r:GroupReference*` (nested groups). Optional `g:TypeOfGroup`
-        (local CV codes such as Catalog, Dataset, EntryPoint, ByYear, ByDomain, ByObjectType).
+        (local CV codes such as Catalog, Dataset — Bassac packaging uses Catalog|Dataset).
         MeasurementItems attached to a packaging group are **not** nested as
         `MeasurementItemReference`; emit `r:MeasurementSchemeReference` (+ synthetic
         `d:MeasurementScheme` sibling when `references=children|all`).
+        Instrument packaging memberships are **not** emitted as `g:Group` children
+        (instruments stay on StudyUnit via `instrumentReference` / DataCollection).
 
         Results are always paginated (`offset` / `limit`; see **Pagination**).
       parameters:
@@ -721,7 +724,8 @@ paths:
       description: |
         Retrieve a specific packaging group (`g:Group`). Path may be a URN or a plain ID
         (plain ID requires `agencyID` and `version`). Same child model as the list endpoint
-        (PhysicalInstance / StudyUnit / nested Group references + optional TypeOfGroup).
+        (PhysicalInstance / StudyUnit / nested Group references + optional TypeOfGroup Catalog|Dataset;
+        Instrument memberships are not g:Group children).
       parameters:
         - $ref: "#/components/parameters/studyGroupID-path"
         - $ref: "#/components/parameters/agencyID"
@@ -3071,6 +3075,18 @@ components:
             typeOfUserID:
               type: string
           description: User-defined identifier for the variable
+        userAttributePair:
+          type: array
+          items:
+            $ref: "#/components/schemas/UserAttributePair"
+          xml:
+            name: r:UserAttributePair
+          description: |
+            User-defined attribute pairs (`r:UserAttributePair`, 0..n) — DDI
+            `StandardKeyValuePairType` with `attributeKey` / `attributeValue`
+            (CodeValue). Available on essentially every Identifiable/Versionable
+            (same scope as `relatedOtherMaterialReference`). Inline on the object;
+            there is no separate collection endpoint.
         agencyID:
           type: string
           xml:
@@ -3261,6 +3277,18 @@ components:
             typeOfUserID:
               type: string
           description: User-defined identifier for the concept
+        userAttributePair:
+          type: array
+          items:
+            $ref: "#/components/schemas/UserAttributePair"
+          xml:
+            name: r:UserAttributePair
+          description: |
+            User-defined attribute pairs (`r:UserAttributePair`, 0..n) — DDI
+            `StandardKeyValuePairType` with `attributeKey` / `attributeValue`
+            (CodeValue). Available on essentially every Identifiable/Versionable
+            (same scope as `relatedOtherMaterialReference`). Inline on the object;
+            there is no separate collection endpoint.
         agencyID:
           type: string
           xml:
@@ -3395,6 +3423,18 @@ components:
               type: string
               description: The type of user identifier (e.g., ConstancesID)
           description: User-defined identifier for the concept scheme
+        userAttributePair:
+          type: array
+          items:
+            $ref: "#/components/schemas/UserAttributePair"
+          xml:
+            name: r:UserAttributePair
+          description: |
+            User-defined attribute pairs (`r:UserAttributePair`, 0..n) — DDI
+            `StandardKeyValuePairType` with `attributeKey` / `attributeValue`
+            (CodeValue). Available on essentially every Identifiable/Versionable
+            (same scope as `relatedOtherMaterialReference`). Inline on the object;
+            there is no separate collection endpoint.
         agencyID:
           type: string
           description: |
@@ -3505,6 +3545,18 @@ components:
               type: string
               description: The type of user identifier (e.g., ConstancesID)
           description: User-defined identifier for the variable scheme
+        userAttributePair:
+          type: array
+          items:
+            $ref: "#/components/schemas/UserAttributePair"
+          xml:
+            name: r:UserAttributePair
+          description: |
+            User-defined attribute pairs (`r:UserAttributePair`, 0..n) — DDI
+            `StandardKeyValuePairType` with `attributeKey` / `attributeValue`
+            (CodeValue). Available on essentially every Identifiable/Versionable
+            (same scope as `relatedOtherMaterialReference`). Inline on the object;
+            there is no separate collection endpoint.
         agencyID:
           type: string
           description: |
@@ -3627,6 +3679,81 @@ components:
         lang: "en"
         value: "Participant's age in years at the time of baseline examination"
 
+
+    CodeValue:
+      type: object
+      description: |
+        DDI CodeValueType: string value (element text) plus optional controlled-vocabulary
+        attributes. Used by `UserAttributePair.attributeKey` / `attributeValue`
+        (`StandardKeyValuePairType`).
+      properties:
+        value:
+          type: string
+          description: Element text content
+        controlledVocabularyID:
+          type: string
+          xml:
+            attribute: true
+        controlledVocabularyName:
+          type: string
+          xml:
+            attribute: true
+        controlledVocabularyAgencyName:
+          type: string
+          xml:
+            attribute: true
+        controlledVocabularyVersionID:
+          type: string
+          xml:
+            attribute: true
+        controlledVocabularyURN:
+          type: string
+          xml:
+            attribute: true
+        otherValue:
+          type: string
+          xml:
+            attribute: true
+          description: |
+            Optional free-text alternative when the coded value comes from a CV
+            (DDI ValueType on `r:AttributeValue`).
+      required:
+        - value
+      example:
+        value: "healthdcatap:hdab"
+        controlledVocabularyName: "HealthDCAT-AP"
+
+    UserAttributePair:
+      type: object
+      description: |
+        DDI StandardKeyValuePairType (`r:UserAttributePair`): user-defined key/value pair
+        on Identifiable/Versionable objects. JSON property name on parents is
+        `userAttributePair` (array); XML element is `r:UserAttributePair`.
+      xml:
+        name: r:UserAttributePair
+      properties:
+        attributeKey:
+          allOf:
+            - $ref: "#/components/schemas/CodeValue"
+          xml:
+            name: r:AttributeKey
+          description: Key (`r:AttributeKey`, CodeValueType)
+        attributeValue:
+          allOf:
+            - $ref: "#/components/schemas/CodeValue"
+          xml:
+            name: r:AttributeValue
+          description: Value (`r:AttributeValue`, ValueType / CodeValueType + optional otherValue)
+      required:
+        - attributeKey
+        - attributeValue
+      example:
+        attributeKey:
+          value: "healthdcatap:hdab"
+        attributeValue:
+          value: "Agence du Numérique en Santé"
+          controlledVocabularyAgencyName: "fr"
+
     Reference:
       type: object
       description: |
@@ -3709,6 +3836,18 @@ components:
               type: string
             typeOfUserID:
               type: string
+        userAttributePair:
+          type: array
+          items:
+            $ref: "#/components/schemas/UserAttributePair"
+          xml:
+            name: r:UserAttributePair
+          description: |
+            User-defined attribute pairs (`r:UserAttributePair`, 0..n) — DDI
+            `StandardKeyValuePairType` with `attributeKey` / `attributeValue`
+            (CodeValue). Available on essentially every Identifiable/Versionable
+            (same scope as `relatedOtherMaterialReference`). Inline on the object;
+            there is no separate collection endpoint.
         name:
           type: array
           xml:
@@ -3789,6 +3928,18 @@ components:
           items:
             $ref: "#/components/schemas/Reference"
           description: Member code lists as `r:CodeListReference`
+        userAttributePair:
+          type: array
+          items:
+            $ref: "#/components/schemas/UserAttributePair"
+          xml:
+            name: r:UserAttributePair
+          description: |
+            User-defined attribute pairs (`r:UserAttributePair`, 0..n) — DDI
+            `StandardKeyValuePairType` with `attributeKey` / `attributeValue`
+            (CodeValue). Available on essentially every Identifiable/Versionable
+            (same scope as `relatedOtherMaterialReference`). Inline on the object;
+            there is no separate collection endpoint.
         relatedOtherMaterialReference:
           type: array
           items:
@@ -3817,7 +3968,10 @@ components:
       xml:
         name: g:Group
       description: |
-        A study series as DDI `g:Group` with `r:StudyUnitReference` members (Mekong SurveyGroup).
+        Packaging / study series as DDI `g:Group` (Mekong SurveyGroup / Bassac study_series).
+        Optional `g:TypeOfGroup` (Catalog|Dataset). Children in XSD order:
+        `r:PhysicalInstanceReference*` → `r:StudyUnitReference*` → nested `r:GroupReference*`.
+        Instrument packaging memberships are not emitted as `g:Group` children.
       properties:
         urn:
           type: string
@@ -3831,6 +3985,16 @@ components:
             name: r:Agency
         version:
           type: string
+        typeOfGroup:
+          type: string
+          enum:
+            - Catalog
+            - Dataset
+          xml:
+            name: g:TypeOfGroup
+          description: |
+            Packaging kind (`g:TypeOfGroup`). Bassac / Mekong CV uses Catalog|Dataset
+            (DDI→DCAT). Other DDI-L codes (EntryPoint, ByYear, …) may appear in upstream data.
         name:
           type: array
           items:
@@ -3843,11 +4007,21 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/Description"
+        physicalInstanceReferences:
+          type: array
+          items:
+            $ref: "#/components/schemas/Reference"
+          description: Member physical instances as `r:PhysicalInstanceReference` (before StudyUnit refs).
         studyUnitReferences:
           type: array
           items:
             $ref: "#/components/schemas/Reference"
           description: Member studies as `r:StudyUnitReference`
+        groupReferences:
+          type: array
+          items:
+            $ref: "#/components/schemas/Reference"
+          description: Nested packaging groups as `r:GroupReference` (after StudyUnit refs).
         measurementSchemeReference:
           $ref: "#/components/schemas/Reference"
           xml:
@@ -3858,6 +4032,18 @@ components:
           items:
             $ref: "#/components/schemas/Reference"
           description: Universes (`r:UniverseReference`, emitted right after the abstract / description).
+        userAttributePair:
+          type: array
+          items:
+            $ref: "#/components/schemas/UserAttributePair"
+          xml:
+            name: r:UserAttributePair
+          description: |
+            User-defined attribute pairs (`r:UserAttributePair`, 0..n) — DDI
+            `StandardKeyValuePairType` with `attributeKey` / `attributeValue`
+            (CodeValue). Available on essentially every Identifiable/Versionable
+            (same scope as `relatedOtherMaterialReference`). Inline on the object;
+            there is no separate collection endpoint.
         relatedOtherMaterialReference:
           type: array
           items:
@@ -3908,6 +4094,18 @@ components:
               type: string
             typeOfUserID:
               type: string
+        userAttributePair:
+          type: array
+          items:
+            $ref: "#/components/schemas/UserAttributePair"
+          xml:
+            name: r:UserAttributePair
+          description: |
+            User-defined attribute pairs (`r:UserAttributePair`, 0..n) — DDI
+            `StandardKeyValuePairType` with `attributeKey` / `attributeValue`
+            (CodeValue). Available on essentially every Identifiable/Versionable
+            (same scope as `relatedOtherMaterialReference`). Inline on the object;
+            there is no separate collection endpoint.
         typeOfVariableGroup:
           type: string
           xml:
@@ -3994,6 +4192,18 @@ components:
               type: string
               description: The type of user identifier (e.g., ConstancesID)
           description: User-defined identifier for the code list scheme
+        userAttributePair:
+          type: array
+          items:
+            $ref: "#/components/schemas/UserAttributePair"
+          xml:
+            name: r:UserAttributePair
+          description: |
+            User-defined attribute pairs (`r:UserAttributePair`, 0..n) — DDI
+            `StandardKeyValuePairType` with `attributeKey` / `attributeValue`
+            (CodeValue). Available on essentially every Identifiable/Versionable
+            (same scope as `relatedOtherMaterialReference`). Inline on the object;
+            there is no separate collection endpoint.
         agencyID:
           type: string
           description: |
@@ -4102,6 +4312,18 @@ components:
               type: string
               description: The type of user identifier (e.g., ConstancesID)
           description: User-defined identifier for the code list
+        userAttributePair:
+          type: array
+          items:
+            $ref: "#/components/schemas/UserAttributePair"
+          xml:
+            name: r:UserAttributePair
+          description: |
+            User-defined attribute pairs (`r:UserAttributePair`, 0..n) — DDI
+            `StandardKeyValuePairType` with `attributeKey` / `attributeValue`
+            (CodeValue). Available on essentially every Identifiable/Versionable
+            (same scope as `relatedOtherMaterialReference`). Inline on the object;
+            there is no separate collection endpoint.
         agencyID:
           type: string
           description: |
@@ -4252,6 +4474,18 @@ components:
               type: string
               description: The type of user identifier (e.g., ConstancesID)
           description: User-defined identifier for the code
+        userAttributePair:
+          type: array
+          items:
+            $ref: "#/components/schemas/UserAttributePair"
+          xml:
+            name: r:UserAttributePair
+          description: |
+            User-defined attribute pairs (`r:UserAttributePair`, 0..n) — DDI
+            `StandardKeyValuePairType` with `attributeKey` / `attributeValue`
+            (CodeValue). Available on essentially every Identifiable/Versionable
+            (same scope as `relatedOtherMaterialReference`). Inline on the object;
+            there is no separate collection endpoint.
         agencyID:
           type: string
           description: |
@@ -4360,6 +4594,18 @@ components:
             The version of the category scheme.
             When used with agencyID and id, forms an alternative identification to URN.
             Example: "1.0.0"
+        userAttributePair:
+          type: array
+          items:
+            $ref: "#/components/schemas/UserAttributePair"
+          xml:
+            name: r:UserAttributePair
+          description: |
+            User-defined attribute pairs (`r:UserAttributePair`, 0..n) — DDI
+            `StandardKeyValuePairType` with `attributeKey` / `attributeValue`
+            (CodeValue). Available on essentially every Identifiable/Versionable
+            (same scope as `relatedOtherMaterialReference`). Inline on the object;
+            there is no separate collection endpoint.
         label:
           type: array
           items:
@@ -4438,6 +4684,18 @@ components:
             The version of the category.
             When used with agencyID and id, forms an alternative identification to URN.
             Example: "1.0.0"
+        userAttributePair:
+          type: array
+          items:
+            $ref: "#/components/schemas/UserAttributePair"
+          xml:
+            name: r:UserAttributePair
+          description: |
+            User-defined attribute pairs (`r:UserAttributePair`, 0..n) — DDI
+            `StandardKeyValuePairType` with `attributeKey` / `attributeValue`
+            (CodeValue). Available on essentially every Identifiable/Versionable
+            (same scope as `relatedOtherMaterialReference`). Inline on the object;
+            there is no separate collection endpoint.
         label:
           type: array
           items:
@@ -4914,6 +5172,18 @@ components:
           items:
             $ref: "#/components/schemas/Reference"
           description: Universes (`r:UniverseReference`, emitted right after the abstract / description).
+        userAttributePair:
+          type: array
+          items:
+            $ref: "#/components/schemas/UserAttributePair"
+          xml:
+            name: r:UserAttributePair
+          description: |
+            User-defined attribute pairs (`r:UserAttributePair`, 0..n) — DDI
+            `StandardKeyValuePairType` with `attributeKey` / `attributeValue`
+            (CodeValue). Available on essentially every Identifiable/Versionable
+            (same scope as `relatedOtherMaterialReference`). Inline on the object;
+            there is no separate collection endpoint.
         relatedOtherMaterialReference:
           type: array
           items:
@@ -5003,6 +5273,18 @@ components:
           description: |
             The version of the physical instance.
             Example: "1.0.0"
+        userAttributePair:
+          type: array
+          items:
+            $ref: "#/components/schemas/UserAttributePair"
+          xml:
+            name: r:UserAttributePair
+          description: |
+            User-defined attribute pairs (`r:UserAttributePair`, 0..n) — DDI
+            `StandardKeyValuePairType` with `attributeKey` / `attributeValue`
+            (CodeValue). Available on essentially every Identifiable/Versionable
+            (same scope as `relatedOtherMaterialReference`). Inline on the object;
+            there is no separate collection endpoint.
         label:
           type: array
           items:
@@ -5103,6 +5385,18 @@ components:
           description: |
             The version of the dataset.
             Example: "1.0.0"
+        userAttributePair:
+          type: array
+          items:
+            $ref: "#/components/schemas/UserAttributePair"
+          xml:
+            name: r:UserAttributePair
+          description: |
+            User-defined attribute pairs (`r:UserAttributePair`, 0..n) — DDI
+            `StandardKeyValuePairType` with `attributeKey` / `attributeValue`
+            (CodeValue). Available on essentially every Identifiable/Versionable
+            (same scope as `relatedOtherMaterialReference`). Inline on the object;
+            there is no separate collection endpoint.
         name:
           type: array
           items:
@@ -5194,6 +5488,18 @@ components:
           type: string
         version:
           type: string
+        userAttributePair:
+          type: array
+          items:
+            $ref: "#/components/schemas/UserAttributePair"
+          xml:
+            name: r:UserAttributePair
+          description: |
+            User-defined attribute pairs (`r:UserAttributePair`, 0..n) — DDI
+            `StandardKeyValuePairType` with `attributeKey` / `attributeValue`
+            (CodeValue). Available on essentially every Identifiable/Versionable
+            (same scope as `relatedOtherMaterialReference`). Inline on the object;
+            there is no separate collection endpoint.
         typeOfObject:
           type: string
           enum: [OtherMaterial]
@@ -5244,6 +5550,18 @@ components:
           type: string
         version:
           type: string
+        userAttributePair:
+          type: array
+          items:
+            $ref: "#/components/schemas/UserAttributePair"
+          xml:
+            name: r:UserAttributePair
+          description: |
+            User-defined attribute pairs (`r:UserAttributePair`, 0..n) — DDI
+            `StandardKeyValuePairType` with `attributeKey` / `attributeValue`
+            (CodeValue). Available on essentially every Identifiable/Versionable
+            (same scope as `relatedOtherMaterialReference`). Inline on the object;
+            there is no separate collection endpoint.
         typeOfObject:
           type: string
           enum: [Universe]
@@ -5279,6 +5597,18 @@ components:
           type: string
         version:
           type: string
+        userAttributePair:
+          type: array
+          items:
+            $ref: "#/components/schemas/UserAttributePair"
+          xml:
+            name: r:UserAttributePair
+          description: |
+            User-defined attribute pairs (`r:UserAttributePair`, 0..n) — DDI
+            `StandardKeyValuePairType` with `attributeKey` / `attributeValue`
+            (CodeValue). Available on essentially every Identifiable/Versionable
+            (same scope as `relatedOtherMaterialReference`). Inline on the object;
+            there is no separate collection endpoint.
         typeOfObject:
           type: string
           enum: [UniverseScheme]
@@ -5314,6 +5644,18 @@ components:
           type: string
         version:
           type: string
+        userAttributePair:
+          type: array
+          items:
+            $ref: "#/components/schemas/UserAttributePair"
+          xml:
+            name: r:UserAttributePair
+          description: |
+            User-defined attribute pairs (`r:UserAttributePair`, 0..n) — DDI
+            `StandardKeyValuePairType` with `attributeKey` / `attributeValue`
+            (CodeValue). Available on essentially every Identifiable/Versionable
+            (same scope as `relatedOtherMaterialReference`). Inline on the object;
+            there is no separate collection endpoint.
         typeOfObject:
           type: string
           enum: [UniverseGroup]
@@ -5353,6 +5695,18 @@ components:
           type: string
         version:
           type: string
+        userAttributePair:
+          type: array
+          items:
+            $ref: "#/components/schemas/UserAttributePair"
+          xml:
+            name: r:UserAttributePair
+          description: |
+            User-defined attribute pairs (`r:UserAttributePair`, 0..n) — DDI
+            `StandardKeyValuePairType` with `attributeKey` / `attributeValue`
+            (CodeValue). Available on essentially every Identifiable/Versionable
+            (same scope as `relatedOtherMaterialReference`). Inline on the object;
+            there is no separate collection endpoint.
         typeOfObject:
           type: string
           enum: [OtherMaterialScheme]
@@ -5389,6 +5743,18 @@ components:
           type: string
         version:
           type: string
+        userAttributePair:
+          type: array
+          items:
+            $ref: "#/components/schemas/UserAttributePair"
+          xml:
+            name: r:UserAttributePair
+          description: |
+            User-defined attribute pairs (`r:UserAttributePair`, 0..n) — DDI
+            `StandardKeyValuePairType` with `attributeKey` / `attributeValue`
+            (CodeValue). Available on essentially every Identifiable/Versionable
+            (same scope as `relatedOtherMaterialReference`). Inline on the object;
+            there is no separate collection endpoint.
         typeOfObject:
           type: string
           enum: [OtherMaterialGroup]
@@ -5460,6 +5826,18 @@ components:
           items:
             type: object
           description: Materialized targets when references=children|all
+        userAttributePair:
+          type: array
+          items:
+            $ref: "#/components/schemas/UserAttributePair"
+          xml:
+            name: r:UserAttributePair
+          description: |
+            User-defined attribute pairs (`r:UserAttributePair`, 0..n) — DDI
+            `StandardKeyValuePairType` with `attributeKey` / `attributeValue`
+            (CodeValue). Available on essentially every Identifiable/Versionable
+            (same scope as `relatedOtherMaterialReference`). Inline on the object;
+            there is no separate collection endpoint.
         relatedOtherMaterialReference:
           type: array
           items:
@@ -5490,6 +5868,18 @@ components:
           type: string
         version:
           type: string
+        userAttributePair:
+          type: array
+          items:
+            $ref: "#/components/schemas/UserAttributePair"
+          xml:
+            name: r:UserAttributePair
+          description: |
+            User-defined attribute pairs (`r:UserAttributePair`, 0..n) — DDI
+            `StandardKeyValuePairType` with `attributeKey` / `attributeValue`
+            (CodeValue). Available on essentially every Identifiable/Versionable
+            (same scope as `relatedOtherMaterialReference`). Inline on the object;
+            there is no separate collection endpoint.
         typeOfObject:
           type: string
           enum: [MeasurementScheme]
@@ -5546,6 +5936,18 @@ components:
           items:
             type: object
           description: Materialized MeasurementItems when references=children|all
+        userAttributePair:
+          type: array
+          items:
+            $ref: "#/components/schemas/UserAttributePair"
+          xml:
+            name: r:UserAttributePair
+          description: |
+            User-defined attribute pairs (`r:UserAttributePair`, 0..n) — DDI
+            `StandardKeyValuePairType` with `attributeKey` / `attributeValue`
+            (CodeValue). Available on essentially every Identifiable/Versionable
+            (same scope as `relatedOtherMaterialReference`). Inline on the object;
+            there is no separate collection endpoint.
         relatedOtherMaterialReference:
           type: array
           items:
@@ -5616,6 +6018,18 @@ components:
           items:
             type: object
           description: Materialized targets when references=children|all
+        userAttributePair:
+          type: array
+          items:
+            $ref: "#/components/schemas/UserAttributePair"
+          xml:
+            name: r:UserAttributePair
+          description: |
+            User-defined attribute pairs (`r:UserAttributePair`, 0..n) — DDI
+            `StandardKeyValuePairType` with `attributeKey` / `attributeValue`
+            (CodeValue). Available on essentially every Identifiable/Versionable
+            (same scope as `relatedOtherMaterialReference`). Inline on the object;
+            there is no separate collection endpoint.
         relatedOtherMaterialReference:
           type: array
           items:
@@ -5697,6 +6111,18 @@ components:
           items:
             type: object
           description: Questions (and vars/code lists on references=all)
+        userAttributePair:
+          type: array
+          items:
+            $ref: "#/components/schemas/UserAttributePair"
+          xml:
+            name: r:UserAttributePair
+          description: |
+            User-defined attribute pairs (`r:UserAttributePair`, 0..n) — DDI
+            `StandardKeyValuePairType` with `attributeKey` / `attributeValue`
+            (CodeValue). Available on essentially every Identifiable/Versionable
+            (same scope as `relatedOtherMaterialReference`). Inline on the object;
+            there is no separate collection endpoint.
         relatedOtherMaterialReference:
           type: array
           items:
@@ -5725,6 +6151,18 @@ components:
           type: string
         version:
           type: string
+        userAttributePair:
+          type: array
+          items:
+            $ref: "#/components/schemas/UserAttributePair"
+          xml:
+            name: r:UserAttributePair
+          description: |
+            User-defined attribute pairs (`r:UserAttributePair`, 0..n) — DDI
+            `StandardKeyValuePairType` with `attributeKey` / `attributeValue`
+            (CodeValue). Available on essentially every Identifiable/Versionable
+            (same scope as `relatedOtherMaterialReference`). Inline on the object;
+            there is no separate collection endpoint.
         typeOfObject:
           type: string
           enum: [ControlConstructScheme]
@@ -5748,6 +6186,18 @@ components:
           type: string
         version:
           type: string
+        userAttributePair:
+          type: array
+          items:
+            $ref: "#/components/schemas/UserAttributePair"
+          xml:
+            name: r:UserAttributePair
+          description: |
+            User-defined attribute pairs (`r:UserAttributePair`, 0..n) — DDI
+            `StandardKeyValuePairType` with `attributeKey` / `attributeValue`
+            (CodeValue). Available on essentially every Identifiable/Versionable
+            (same scope as `relatedOtherMaterialReference`). Inline on the object;
+            there is no separate collection endpoint.
         typeOfObject:
           type: string
           enum: [Sequence, QuestionConstruct, IfThenElse, StatementItem, ComputationItem, Loop]
