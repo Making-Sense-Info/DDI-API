@@ -18,6 +18,23 @@
       "value": "AGE_BASELINE",
       "typeOfUserID": "InternalID"
     },
+    "userAttributePair": [
+      {
+        "attributeKey": { "value": "healthdcatap:hdab@fr" },
+        "attributeValue": { "value": "Agence du Numérique en Santé" }
+      },
+      {
+        "attributeKey": { "value": "healthdcatap:hdab@en" },
+        "attributeValue": { "value": "French Health Data Hub" }
+      },
+      {
+        "attributeKey": {
+          "value": "bassac:system",
+          "controlledVocabularyName": "Bassac"
+        },
+        "attributeValue": { "value": "mekong" }
+      }
+    ],
     "name": [
       { "lang": "en", "value": "age_at_baseline" },
       { "lang": "fr", "value": "age_au_depart" }

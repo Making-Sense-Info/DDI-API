@@ -58,6 +58,20 @@
       "version": "1.0.0",
       "typeOfObject": "MeasurementScheme"
     },
+    "userAttributePair": [
+      {
+        "attributeKey": { "value": "healthdcatap:hdab@fr" },
+        "attributeValue": { "value": "Agence du Numérique en Santé" }
+      },
+      {
+        "attributeKey": { "value": "healthdcatap:hdab@en" },
+        "attributeValue": { "value": "French Health Data Hub" }
+      },
+      {
+        "attributeKey": { "value": "bassac:system" },
+        "attributeValue": { "value": "mekong" }
+      }
+    ],
     "relatedOtherMaterialReference": [
       {
         "urn": "urn:ddi:example.agency:om-codebook-001:1.0.0",

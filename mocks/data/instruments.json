@@ -13,6 +13,20 @@
         "typeOfObject": "OtherMaterial"
       }
     ],
+    "userAttributePair": [
+      {
+        "attributeKey": { "value": "healthdcatap:hdab@fr" },
+        "attributeValue": { "value": "Agence du Numérique en Santé" }
+      },
+      {
+        "attributeKey": { "value": "healthdcatap:hdab@en" },
+        "attributeValue": { "value": "French Health Data Hub" }
+      },
+      {
+        "attributeKey": { "value": "bassac:system" },
+        "attributeValue": { "value": "mekong" }
+      }
+    ],
     "typeOfObject": "Instrument",
     "name": [
       { "lang": "en", "value": "AQ_HEALTH" },
