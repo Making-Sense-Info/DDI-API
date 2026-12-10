@@ -16,6 +16,7 @@ The mock server serves realistic data examples in both French and English, inclu
 - Categories
 - Questions (`/questions` — response domains)
 - Measurements (`/measurements`, `/measurement-schemes`, `/measurement-groups`)
+- Universes (`/universes`, `/universe-schemes`, `/universe-groups`)
 - Other Materials (`/other-materials`, `/other-material-schemes`, `/other-material-groups`)
 - Instruments (`/instruments` — ControlConstructScheme; `references=children|all`)
 
@@ -109,6 +110,9 @@ All endpoints from the OpenAPI specification are implemented:
 - `GET /ddi/v1/measurements`
 - `GET /ddi/v1/measurement-schemes`
 - `GET /ddi/v1/measurement-groups`
+- `GET /ddi/v1/universes`
+- `GET /ddi/v1/universe-schemes`
+- `GET /ddi/v1/universe-groups`
 - `GET /ddi/v1/other-materials`
 - `GET /ddi/v1/other-material-schemes`
 - `GET /ddi/v1/other-material-groups`
@@ -131,6 +135,9 @@ All endpoints from the OpenAPI specification are implemented:
 - `GET /ddi/v1/measurements/{measurementID}`
 - `GET /ddi/v1/measurement-schemes/{measurementSchemeID}`
 - `GET /ddi/v1/measurement-groups/{measurementGroupID}`
+- `GET /ddi/v1/universes/{universeID}`
+- `GET /ddi/v1/universe-schemes/{universeSchemeID}`
+- `GET /ddi/v1/universe-groups/{universeGroupID}`
 - `GET /ddi/v1/other-materials/{otherMaterialID}`
 - `GET /ddi/v1/other-material-schemes/{otherMaterialSchemeID}`
 - `GET /ddi/v1/other-material-groups/{otherMaterialGroupID}`
@@ -759,6 +766,9 @@ mocks/
 │   ├── measurements.json
 │   ├── measurement-schemes.json
 │   ├── measurement-groups.json
+│   ├── universes.json
+│   ├── universe-schemes.json
+│   ├── universe-groups.json
 │   ├── other-materials.json
 │   ├── other-material-schemes.json
 │   └── other-material-groups.json
@@ -809,12 +819,19 @@ All mock data includes bilingual content (French and English) with:
 - `q-comment-001`: TextDomain free text
 - `instr-aq-001`: questionnaire Instrument + CCS (Sequence / QuestionConstruct / IfThenElse / StatementItem)
 
-**Measurements / other materials:**
+**Measurements:**
 - `mi-height-001` / `mi-weight-001`: MeasurementItems
 - `measurementscheme-001` / `measurementgroup-001`
+
+**Universes:**
+- `universe-001` (`c:Universe`, `typeOfUnit` Individual), `universescheme-001`, `universegroup-001` (contract sample; Vam may 404 `/universe-groups` when `catalog.universe.groups=false`)
+- `var-001` and `study-001` carry `universeReference` → `universe-001`
+
+**Other materials:**
 - `om-codebook-001` / `om-questionnaire-001`: OtherMaterials
 - `othermaterialscheme-001` / `othermaterialgroup-001`
-- StudyUnit `study-001` links materials via `relatedOtherMaterialReference`
+- `r:RelatedOtherMaterialReference` (JSON `relatedOtherMaterialReference`, array) is allowed on every versionable type. In the mock it is set on `study-001`, `studygroup-001`, `var-001`, `variablegroup-001`, `mi-height-001`, `q-age-001` and `instr-aq-001`
+- With `references=children|all`, `universeReference` and `relatedOtherMaterialReference` stay in place and the materialized Universe / OtherMaterial objects come back in `included` (sibling elements in XML)
 
 ```bash
 curl "http://localhost:4010/ddi/v1/questions"

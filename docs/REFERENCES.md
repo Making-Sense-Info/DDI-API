@@ -24,6 +24,7 @@ Never replace a reference-only slot with an inline object in DDI XML. That paylo
 | `l:CodeListScheme` | `(CodeList \| r:CodeListReference)*` then `(CodeListGroup \| CodeListGroupReference)*` | [CodeListScheme](https://docs.ddialliance.org/DDI-Lifecycle/3.3/xmlschema/schemas/logicalproduct_xsd/elements/CodeListScheme.html) |
 | `l:CategoryScheme` | `(Category \| r:CategoryReference)*` then `(CategoryGroup \| CategoryGroupReference)*` | [CategoryScheme](https://docs.ddialliance.org/DDI-Lifecycle/3.3/xmlschema/schemas/logicalproduct_xsd/elements/CategoryScheme.html) |
 | `d:MeasurementScheme` | `(MeasurementItem \| r:MeasurementItemReference)*` then `(MeasurementGroup \| MeasurementGroupReference)*` | [MeasurementScheme](https://docs.ddialliance.org/DDI-Lifecycle/3.3/xmlschema/schemas/datacollection_xsd/elements/MeasurementScheme.html) |
+| `c:UniverseScheme` | `(Universe \| r:UniverseReference)*` then `(UniverseGroup \| UniverseGroupReference)*` | [UniverseScheme](https://docs.ddialliance.org/DDI-Lifecycle/3.3/xmlschema/schemas/conceptualcomponent_xsd/elements/UniverseScheme.html) |
 | `r:OtherMaterialScheme` | `(OtherMaterial \| r:OtherMaterialReference)*` then `(OtherMaterialGroup \| OtherMaterialGroupReference)*` | [OtherMaterialScheme](https://docs.ddialliance.org/DDI-Lifecycle/3.3/xmlschema/schemas/reusable_xsd/elements/OtherMaterialScheme.html) |
 
 On `references=children|all`, schemes **may** embed member objects (and nested groups as full group elements). Nested **group members** remain references (see below).
@@ -39,6 +40,7 @@ ResourcePackage XSD order places `r:OtherMaterialScheme` **before** logical prod
 | `l:CodeListGroup` | `(r:CodeListReference \| CodeListGroupReference)*` | [CodeListGroup](https://docs.ddialliance.org/DDI-Lifecycle/3.3/xmlschema/schemas/logicalproduct_xsd/elements/CodeListGroup.html) |
 | `l:CategoryGroup` | `(r:CategoryReference \| CategoryGroupReference)*` | [CategoryGroup](https://docs.ddialliance.org/DDI-Lifecycle/3.3/xmlschema/schemas/logicalproduct_xsd/elements/CategoryGroup.html) |
 | `d:MeasurementGroup` | `(r:MeasurementItemReference \| MeasurementGroupReference)*` | [MeasurementGroup](https://docs.ddialliance.org/DDI-Lifecycle/3.3/xmlschema/schemas/datacollection_xsd/elements/MeasurementGroup.html) |
+| `c:UniverseGroup` | `(r:UniverseReference \| UniverseGroupReference)*` | [UniverseGroup](https://docs.ddialliance.org/DDI-Lifecycle/3.3/xmlschema/schemas/conceptualcomponent_xsd/elements/UniverseGroup.html) |
 | `r:OtherMaterialGroup` | `(r:OtherMaterialReference \| OtherMaterialGroupReference)*` | [OtherMaterialGroup](https://docs.ddialliance.org/DDI-Lifecycle/3.3/xmlschema/schemas/reusable_xsd/elements/OtherMaterialGroup.html) |
 
 Example — **illegal** even with `references=children`:
@@ -83,6 +85,7 @@ These slots are reference elements only (no inline substitute in the parent):
 | `l:Code` | `r:CategoryReference` (required) |
 | `l:CodeList` | `r:CategorySchemeReference` |
 | `l:VariableGroup` (etc.) | optional defining `r:ConceptReference` / universe refs |
+| any versionable item (`l:Variable`, `d:MeasurementItem`, `d:QuestionItem`, `d:Instrument`, `g:Group`, `s:StudyUnit`, groups, …) | `r:RelatedOtherMaterialReference` (JSON `relatedOtherMaterialReference`, array) |
 
 On `references=children|all`:
 
@@ -108,7 +111,7 @@ On `references=children|all`:
 | `d:QuestionConstruct` | `r:QuestionReference` | Ref-only → Question sibling / JSON `included` on `references=children\|all`. |
 | `d:QuestionItem` | Response domain inline; `r:ConceptReference`; optional profile `r:VariableReference` | Variables / CodeLists via `included` on `references=children\|all` (Question GET or Instrument expansion). |
 | `d:MeasurementItem` | Intent / NumericDomain+unit; optional profile `r:VariableReference` | Variables via `included` on `references=children\|all`. |
-| `r:OtherMaterial` | `r:TypeOfMaterial`; `r:ExternalURLReference` (JSON `url` / `externalURLReference`) | Standalone item; scheme embed or StudyUnit related refs. |
+| `r:OtherMaterial` | `r:TypeOfMaterial`; `r:ExternalURLReference` (JSON `url` / `externalURLReference`) | Standalone item; scheme embed, or target of `r:RelatedOtherMaterialReference` from any versionable item. |
 | `s:StudyUnit` | `instrumentReference` (profile); optional `r:MeasurementSchemeReference`; `r:RelatedOtherMaterialReference` | Ref-only; Instruments / MeasurementScheme / OtherMaterials as siblings when resolved. |
 
 Instrument GET: `references=children` → Questions in `included` / XML siblings; `references=all` → also Variables / CodeLists linked from those questions.
