@@ -4,6 +4,7 @@
     "id": "phys-001",
     "agencyID": "example.agency",
     "version": "1.0.0",
+    "typeOfObject": "PhysicalInstance",
     "label": [
       {
         "lang": "en",
@@ -39,6 +40,7 @@
     "id": "phys-002",
     "agencyID": "example.agency",
     "version": "1.0.0",
+    "typeOfObject": "PhysicalInstance",
     "label": [
       {
         "lang": "en",
@@ -74,6 +76,7 @@
     "id": "phys-003",
     "agencyID": "example.agency",
     "version": "1.0.0",
+    "typeOfObject": "PhysicalInstance",
     "label": [
       {
         "lang": "en",

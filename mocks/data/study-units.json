@@ -68,7 +68,7 @@
         "attributeValue": { "value": "French Health Data Hub" }
       },
       {
-        "attributeKey": { "value": "bassac:system" },
+        "attributeKey": { "value": "bassac:sourceSystem" },
         "attributeValue": { "value": "mekong" }
       }
     ],

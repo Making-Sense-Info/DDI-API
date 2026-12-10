@@ -29,7 +29,7 @@
       },
       {
         "attributeKey": {
-          "value": "bassac:system",
+          "value": "bassac:sourceSystem",
           "controlledVocabularyName": "Bassac"
         },
         "attributeValue": { "value": "mekong" }
