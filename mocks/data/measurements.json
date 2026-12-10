@@ -4,6 +4,15 @@
     "id": "mi-height-001",
     "agencyID": "example.agency",
     "version": "1.0.0",
+    "relatedOtherMaterialReference": [
+      {
+        "urn": "urn:ddi:example.agency:om-codebook-001:1.0.0",
+        "id": "om-codebook-001",
+        "agencyID": "example.agency",
+        "version": "1.0.0",
+        "typeOfObject": "OtherMaterial"
+      }
+    ],
     "typeOfObject": "MeasurementItem",
     "name": [
       { "lang": "en", "value": "MI_HEIGHT" },

@@ -1,0 +1,27 @@
+[
+  {
+    "urn": "urn:ddi:example.agency:universegroup-001:1.0.0",
+    "id": "universegroup-001",
+    "agencyID": "example.agency",
+    "version": "1.0.0",
+    "typeOfObject": "UniverseGroup",
+    "name": [
+      { "lang": "en", "value": "Cohort universes" },
+      { "lang": "fr", "value": "Univers de cohorte" }
+    ],
+    "label": [
+      { "lang": "en", "value": "Primary survey universes" },
+      { "lang": "fr", "value": "Univers principaux de l'enquête" }
+    ],
+    "universeReferences": [
+      {
+        "urn": "urn:ddi:example.agency:universe-001:1.0.0",
+        "id": "universe-001",
+        "agencyID": "example.agency",
+        "version": "1.0.0",
+        "typeOfObject": "Universe"
+      }
+    ],
+    "isUniversallyUnique": true
+  }
+]

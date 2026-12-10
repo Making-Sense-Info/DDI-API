@@ -4,6 +4,15 @@
     "id": "studygroup-001",
     "agencyID": "example.agency",
     "version": "1.0.0",
+    "relatedOtherMaterialReference": [
+      {
+        "urn": "urn:ddi:example.agency:om-codebook-001:1.0.0",
+        "id": "om-codebook-001",
+        "agencyID": "example.agency",
+        "version": "1.0.0",
+        "typeOfObject": "OtherMaterial"
+      }
+    ],
     "typeOfObject": "Group",
     "name": [
       { "lang": "en", "value": "National health surveys" },

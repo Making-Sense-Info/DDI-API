@@ -49,7 +49,8 @@ info:
     - **Schemes**: `c:ConceptScheme` / `l:VariableScheme` / `l:CodeListScheme` / `l:CategoryScheme` with matching `*SchemeName`. Member arrays are Identifiers in JSON (`references=none`); when resolved or converted from full objects, Mekong embeds full children. Identifier-only XML uses a URN stub of the child type.
     - **Groups** (inside schemes, Mekong): `c:ConceptGroup` with `r:ConceptReference` members; `l:VariableGroup` with `l:TypeOfVariableGroup`, optional `r:ConceptReference`, and `r:VariableReference` members.
     - **First-class group lists**: `GET /variable-groups`, `/concept-groups`, `/code-list-groups`, `/measurement-groups`, `/other-material-groups`, and `GET /study-groups` (`g:Group` with `r:StudyUnitReference` members for study series; optional `r:MeasurementSchemeReference` when the packaging group lists MeasurementItems). Same pagination and `references` behaviour as other list endpoints.
-    - **Other materials**: `/other-materials`, `/other-material-schemes`, `/other-material-groups`. ResourcePackage XSD order places `r:OtherMaterialScheme` before logical products; StudyUnit links via `r:RelatedOtherMaterialReference` (JSON `relatedOtherMaterialReference`).
+    - **Universes**: `/universes`, `/universe-schemes`, `/universe-groups` (`c:Universe` with `c:TypeOfUnit`). StudyUnit, `g:Group`, Variable and item groups link via `r:UniverseReference`; `references=children|all` adds the `c:Universe` siblings. Groups follow `catalog.universe.groups` (off by default).
+    - **Other materials**: `/other-materials`, `/other-material-schemes`, `/other-material-groups`. ResourcePackage XSD order places `r:OtherMaterialScheme` before logical products; any versionable item (StudyUnit, Group, Variable, MeasurementItem, QuestionItem, Instrument, item groups) links via `r:RelatedOtherMaterialReference` (JSON `relatedOtherMaterialReference`, array); `references=children|all` returns the targets in `included`.
     - Identity: JSON `agencyID` maps to XML **`r:Agency`** (not `r:AgencyID`). Default Mekong packages often emit URN (+ optional `r:UserID`) only.
 
     ## Resolving `references` (DDI 3.3 content models)
@@ -126,12 +127,21 @@ tags:
   - name: Other Materials
     description: |
       Other materials (`r:OtherMaterial`) — external docs, codebooks, questionnaires as files, etc.
-      StudyUnit uses `r:RelatedOtherMaterialReference`. ResourcePackage XSD order places
+      Any versionable item can link them with `r:RelatedOtherMaterialReference`. ResourcePackage XSD order places
       `r:OtherMaterialScheme` before logical products.
   - name: Other Material Schemes
     description: Other material scheme collections (`r:OtherMaterialScheme`).
   - name: Other Material Groups
     description: Other material groups (member references).
+  - name: Universes
+    description: |
+      Universes (`c:Universe`) - population / universe statements with optional `c:TypeOfUnit`
+      (CV AnalysisUnit). Referenced by StudyUnit, `g:Group`, Variable and item groups through
+      `r:UniverseReference`.
+  - name: Universe Schemes
+    description: Universe scheme collections (`c:UniverseScheme`).
+  - name: Universe Groups
+    description: Universe groups (member references). Gated by `catalog.universe.groups`.
   - name: Instruments
     description: Collection instruments (questionnaires) with ControlConstructScheme.
   - name: Datasets
@@ -1057,7 +1067,8 @@ paths:
         Retrieve other materials (`r:OtherMaterial`).
 
         Typical fields: `typeOfMaterial`, `url` / `externalURLReference`, name, label, description.
-        StudyUnit attaches materials via `relatedOtherMaterialReference`
+        Versionable items (StudyUnit, Group, Variable, MeasurementItem, QuestionItem, Instrument,
+        item groups) attach materials via `relatedOtherMaterialReference`
         (`r:RelatedOtherMaterialReference`). In a ResourcePackage, `r:OtherMaterialScheme`
         appears before logical products in XSD order.
 
@@ -1167,6 +1178,118 @@ paths:
         <<: *common_responses
         "200":
           $ref: "#/components/responses/200-other-material-group"
+
+  /universes:
+    get:
+      summary: "Get universes"
+      tags:
+        - Universes
+      description: |
+        Retrieve universes (`c:Universe`): name, label, description, `c:TypeOfUnit`.
+        StudyUnit / `g:Group` / Variable / item groups reference them via `r:UniverseReference`.
+
+        Results are always paginated (`offset` / `limit`; see **Pagination**).
+      parameters:
+        - $ref: "#/components/parameters/urn"
+        - $ref: "#/components/parameters/agencyID"
+        - $ref: "#/components/parameters/resourceID"
+        - $ref: "#/components/parameters/version"
+        - $ref: "#/components/parameters/offset"
+        - $ref: "#/components/parameters/limit"
+      responses:
+        <<: *common_responses
+        "200":
+          $ref: "#/components/responses/200-universes"
+
+  /universes/{universeID}:
+    get:
+      summary: "Get universe by ID"
+      tags:
+        - Universes
+      description: |
+        Retrieve a specific universe. Path may be a URN or a plain ID
+        (plain ID requires `agencyID` and `version`). `Accept: application/pdf` returns a sheet.
+      parameters:
+        - $ref: "#/components/parameters/universeID-path"
+        - $ref: "#/components/parameters/agencyID"
+        - $ref: "#/components/parameters/version"
+      responses:
+        <<: *common_responses
+        "200":
+          $ref: "#/components/responses/200-universe"
+
+  /universe-schemes:
+    get:
+      summary: "Get universe schemes"
+      tags:
+        - Universe Schemes
+      description: |
+        Retrieve `c:UniverseScheme` collections. `references=children|all` embeds
+        Universe members in place (scheme embed rule).
+      parameters:
+        - $ref: "#/components/parameters/urn"
+        - $ref: "#/components/parameters/agencyID"
+        - $ref: "#/components/parameters/resourceID"
+        - $ref: "#/components/parameters/version"
+        - $ref: "#/components/parameters/references"
+        - $ref: "#/components/parameters/offset"
+        - $ref: "#/components/parameters/limit"
+      responses:
+        <<: *common_responses
+        "200":
+          $ref: "#/components/responses/200-universe-schemes"
+
+  /universe-schemes/{universeSchemeID}:
+    get:
+      summary: "Get universe scheme by ID"
+      tags:
+        - Universe Schemes
+      parameters:
+        - $ref: "#/components/parameters/universeSchemeID-path"
+        - $ref: "#/components/parameters/agencyID"
+        - $ref: "#/components/parameters/version"
+        - $ref: "#/components/parameters/references"
+      responses:
+        <<: *common_responses
+        "200":
+          $ref: "#/components/responses/200-universe-scheme"
+
+  /universe-groups:
+    get:
+      summary: "Get universe groups"
+      tags:
+        - Universe Groups
+      description: |
+        Retrieve `c:UniverseGroup` resources. Members are reference-only
+        (`r:UniverseReference`); resolved items are ResourcePackage siblings on
+        `references=children|all`. Returns 404 while `catalog.universe.groups` is false.
+      parameters:
+        - $ref: "#/components/parameters/urn"
+        - $ref: "#/components/parameters/agencyID"
+        - $ref: "#/components/parameters/resourceID"
+        - $ref: "#/components/parameters/version"
+        - $ref: "#/components/parameters/references"
+        - $ref: "#/components/parameters/offset"
+        - $ref: "#/components/parameters/limit"
+      responses:
+        <<: *common_responses
+        "200":
+          $ref: "#/components/responses/200-universe-groups"
+
+  /universe-groups/{universeGroupID}:
+    get:
+      summary: "Get universe group by ID"
+      tags:
+        - Universe Groups
+      parameters:
+        - $ref: "#/components/parameters/universeGroupID-path"
+        - $ref: "#/components/parameters/agencyID"
+        - $ref: "#/components/parameters/version"
+        - $ref: "#/components/parameters/references"
+      responses:
+        <<: *common_responses
+        "200":
+          $ref: "#/components/responses/200-universe-group"
 
   /instruments:
     get:
@@ -1971,6 +2094,39 @@ components:
         examples:
           - "urn:ddi:example.agency:othermaterialgroup-001:1.0.0"
           - "othermaterialgroup-001"
+    universeID-path:
+      in: path
+      name: universeID
+      description: Universe id - URN or plain ID (plain ID requires agencyID and version).
+      required: true
+      schema:
+        type: string
+        pattern: "^urn:ddi:.+:.+:.+$|^[^:]+$"
+        examples:
+          - "urn:ddi:example.agency:universe-001:1.0.0"
+          - "universe-001"
+    universeSchemeID-path:
+      in: path
+      name: universeSchemeID
+      description: UniverseScheme id - URN or plain ID (plain ID requires agencyID and version).
+      required: true
+      schema:
+        type: string
+        pattern: "^urn:ddi:.+:.+:.+$|^[^:]+$"
+        examples:
+          - "urn:ddi:example.agency:universescheme-001:1.0.0"
+          - "universescheme-001"
+    universeGroupID-path:
+      in: path
+      name: universeGroupID
+      description: UniverseGroup id - URN or plain ID (plain ID requires agencyID and version).
+      required: true
+      schema:
+        type: string
+        pattern: "^urn:ddi:.+:.+:.+$|^[^:]+$"
+        examples:
+          - "urn:ddi:example.agency:universegroup-001:1.0.0"
+          - "universegroup-001"
     instrumentID:
       in: query
       name: instrumentID
@@ -2771,6 +2927,54 @@ components:
         application/vnd.ddi.structure+json;version=3.3:
           schema:
             $ref: "#/components/schemas/OtherMaterialGroup"
+    "200-universes":
+      description: OK - List of universes
+      headers:
+        <<: *pagination_headers
+      content:
+        application/vnd.ddi.structure+json;version=3.3:
+          schema:
+            type: array
+            items:
+              $ref: "#/components/schemas/Universe"
+    "200-universe":
+      description: OK - Single universe
+      content:
+        application/vnd.ddi.structure+json;version=3.3:
+          schema:
+            $ref: "#/components/schemas/Universe"
+    "200-universe-schemes":
+      description: OK - List of universe schemes
+      headers:
+        <<: *pagination_headers
+      content:
+        application/vnd.ddi.structure+json;version=3.3:
+          schema:
+            type: array
+            items:
+              $ref: "#/components/schemas/UniverseScheme"
+    "200-universe-scheme":
+      description: OK - Single universe scheme
+      content:
+        application/vnd.ddi.structure+json;version=3.3:
+          schema:
+            $ref: "#/components/schemas/UniverseScheme"
+    "200-universe-groups":
+      description: OK - List of universe groups
+      headers:
+        <<: *pagination_headers
+      content:
+        application/vnd.ddi.structure+json;version=3.3:
+          schema:
+            type: array
+            items:
+              $ref: "#/components/schemas/UniverseGroup"
+    "200-universe-group":
+      description: OK - Single universe group
+      content:
+        application/vnd.ddi.structure+json;version=3.3:
+          schema:
+            $ref: "#/components/schemas/UniverseGroup"
     "200-instruments":
       description: OK - List of instruments
       headers:
@@ -2927,8 +3131,15 @@ components:
             name: c:Concept
           description: |
             The full Concept object (returned when `references=children` or `references=all`).
-            
+
             This property is only present when `references` is not `none`.
+        universeReference:
+          type: array
+          items:
+            $ref: "#/components/schemas/Reference"
+          xml:
+            name: r:UniverseReference
+          description: Universes (`r:UniverseReference`, 0..n).
         representation:
           $ref: "#/components/schemas/VariableRepresentation"
           xml:
@@ -2948,6 +3159,24 @@ components:
             The full Variable object (returned when `references=children` or `references=all`).
             
             This property is only present when `references` is not `none`.
+        relatedOtherMaterialReference:
+          type: array
+          items:
+            $ref: "#/components/schemas/Reference"
+          xml:
+            name: r:RelatedOtherMaterialReference
+          description: |
+            References to related other materials (`r:RelatedOtherMaterialReference`, 0..n).
+            DDI allows this on every versionable type. Targets are `OtherMaterial` items
+            (see `/other-materials`).
+
+            On `references=children|all` the reference stays in place and the materialized
+            OtherMaterial objects are returned in `included` (reference-only slot, see docs/REFERENCES.md).
+        included:
+          type: array
+          items:
+            type: object
+          description: Materialized reference targets when references=children|all (reference-only slots stay in place, see docs/REFERENCES.md).
         isUniversallyUnique:
           type: boolean
           description: Whether the variable has a universally unique identifier
@@ -3499,6 +3728,24 @@ components:
           items:
             $ref: "#/components/schemas/Reference"
           description: Member concepts as `r:ConceptReference`
+        relatedOtherMaterialReference:
+          type: array
+          items:
+            $ref: "#/components/schemas/Reference"
+          xml:
+            name: r:RelatedOtherMaterialReference
+          description: |
+            References to related other materials (`r:RelatedOtherMaterialReference`, 0..n).
+            DDI allows this on every versionable type. Targets are `OtherMaterial` items
+            (see `/other-materials`).
+
+            On `references=children|all` the reference stays in place and the materialized
+            OtherMaterial objects are returned in `included` (reference-only slot, see docs/REFERENCES.md).
+        included:
+          type: array
+          items:
+            type: object
+          description: Materialized reference targets when references=children|all (reference-only slots stay in place, see docs/REFERENCES.md).
         isUniversallyUnique:
           type: boolean
       required:
@@ -3542,6 +3789,24 @@ components:
           items:
             $ref: "#/components/schemas/Reference"
           description: Member code lists as `r:CodeListReference`
+        relatedOtherMaterialReference:
+          type: array
+          items:
+            $ref: "#/components/schemas/Reference"
+          xml:
+            name: r:RelatedOtherMaterialReference
+          description: |
+            References to related other materials (`r:RelatedOtherMaterialReference`, 0..n).
+            DDI allows this on every versionable type. Targets are `OtherMaterial` items
+            (see `/other-materials`).
+
+            On `references=children|all` the reference stays in place and the materialized
+            OtherMaterial objects are returned in `included` (reference-only slot, see docs/REFERENCES.md).
+        included:
+          type: array
+          items:
+            type: object
+          description: Materialized reference targets when references=children|all (reference-only slots stay in place, see docs/REFERENCES.md).
         isUniversallyUnique:
           type: boolean
       required:
@@ -3583,6 +3848,34 @@ components:
           items:
             $ref: "#/components/schemas/Reference"
           description: Member studies as `r:StudyUnitReference`
+        measurementSchemeReference:
+          $ref: "#/components/schemas/Reference"
+          xml:
+            name: r:MeasurementSchemeReference
+          description: Measurement scheme attached to this study / group (`r:MeasurementSchemeReference`).
+        universeReference:
+          type: array
+          items:
+            $ref: "#/components/schemas/Reference"
+          description: Universes (`r:UniverseReference`, emitted right after the abstract / description).
+        relatedOtherMaterialReference:
+          type: array
+          items:
+            $ref: "#/components/schemas/Reference"
+          xml:
+            name: r:RelatedOtherMaterialReference
+          description: |
+            References to related other materials (`r:RelatedOtherMaterialReference`, 0..n).
+            DDI allows this on every versionable type. Targets are `OtherMaterial` items
+            (see `/other-materials`).
+
+            On `references=children|all` the reference stays in place and the materialized
+            OtherMaterial objects are returned in `included` (reference-only slot, see docs/REFERENCES.md).
+        included:
+          type: array
+          items:
+            type: object
+          description: Materialized reference targets when references=children|all (reference-only slots stay in place, see docs/REFERENCES.md).
         isUniversallyUnique:
           type: boolean
       required:
@@ -3642,6 +3935,29 @@ components:
           items:
             $ref: "#/components/schemas/Reference"
           description: Member variables as `r:VariableReference`
+        universeReference:
+          type: array
+          items:
+            $ref: "#/components/schemas/Reference"
+          description: Universes (`r:UniverseReference`, emitted right after the abstract / description).
+        relatedOtherMaterialReference:
+          type: array
+          items:
+            $ref: "#/components/schemas/Reference"
+          xml:
+            name: r:RelatedOtherMaterialReference
+          description: |
+            References to related other materials (`r:RelatedOtherMaterialReference`, 0..n).
+            DDI allows this on every versionable type. Targets are `OtherMaterial` items
+            (see `/other-materials`).
+
+            On `references=children|all` the reference stays in place and the materialized
+            OtherMaterial objects are returned in `included` (reference-only slot, see docs/REFERENCES.md).
+        included:
+          type: array
+          items:
+            type: object
+          description: Materialized reference targets when references=children|all (reference-only slots stay in place, see docs/REFERENCES.md).
         isUniversallyUnique:
           type: boolean
       required:
@@ -4292,6 +4608,42 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/Instrument"
+        measurements:
+          type: array
+          items:
+            $ref: "#/components/schemas/Measurement"
+        measurementSchemes:
+          type: array
+          items:
+            $ref: "#/components/schemas/MeasurementScheme"
+        measurementGroups:
+          type: array
+          items:
+            $ref: "#/components/schemas/MeasurementGroup"
+        universes:
+          type: array
+          items:
+            $ref: "#/components/schemas/Universe"
+        universeSchemes:
+          type: array
+          items:
+            $ref: "#/components/schemas/UniverseScheme"
+        universeGroups:
+          type: array
+          items:
+            $ref: "#/components/schemas/UniverseGroup"
+        otherMaterials:
+          type: array
+          items:
+            $ref: "#/components/schemas/OtherMaterial"
+        otherMaterialSchemes:
+          type: array
+          items:
+            $ref: "#/components/schemas/OtherMaterialScheme"
+        otherMaterialGroups:
+          type: array
+          items:
+            $ref: "#/components/schemas/OtherMaterialGroup"
     Identifier:
       type: object
       description: |
@@ -4552,6 +4904,16 @@ components:
           items:
             $ref: "#/components/schemas/Reference"
           description: References to Instruments (questionnaires) used by this study.
+        measurementSchemeReference:
+          $ref: "#/components/schemas/Reference"
+          xml:
+            name: r:MeasurementSchemeReference
+          description: Measurement scheme attached to this study / group (`r:MeasurementSchemeReference`).
+        universeReference:
+          type: array
+          items:
+            $ref: "#/components/schemas/Reference"
+          description: Universes (`r:UniverseReference`, emitted right after the abstract / description).
         relatedOtherMaterialReference:
           type: array
           items:
@@ -4559,16 +4921,21 @@ components:
           description: |
             References to related other materials (`r:RelatedOtherMaterialReference`).
 
-            When `references` is `children` or `all`, may be accompanied by
-            `relatedOtherMaterials` containing the full OtherMaterial objects.
+            On `references=children|all` the reference stays in place and the materialized
+            OtherMaterial objects are returned in `included`.
         relatedOtherMaterials:
           type: array
+          deprecated: true
           items:
             $ref: "#/components/schemas/OtherMaterial"
           description: |
-            Full OtherMaterial objects (returned when `references=children` or `references=all`).
-
-            This property is only present when `references` is not `none`.
+            Legacy: full OtherMaterial objects. The mock now keeps `relatedOtherMaterialReference`
+            and returns the materialized objects in `included` (same as other reference-only slots).
+        included:
+          type: array
+          items:
+            type: object
+          description: Materialized reference targets when references=children|all (reference-only slots stay in place, see docs/REFERENCES.md).
         isUniversallyUnique:
           type: boolean
           description: Whether the study unit has a universally unique identifier
@@ -4815,7 +5182,7 @@ components:
       type: object
       description: |
         Other material (`r:OtherMaterial`). External documentation, codebooks, questionnaires
-        as files, etc. StudyUnit links via `r:RelatedOtherMaterialReference`.
+        as files, etc. Versionable items link via `r:RelatedOtherMaterialReference`.
       xml:
         name: r:OtherMaterial
       properties:
@@ -4858,6 +5225,115 @@ components:
           items:
             type: object
           description: Materialized targets when references=children|all
+        isUniversallyUnique:
+          type: boolean
+      required: [id, typeOfObject]
+    Universe:
+      type: object
+      description: |
+        Universe (`c:Universe`) - population / universe statement (Mekong Constances
+        `CONSTANCES_ACTIVE` / `CONSTANCES_REFERENCE`). `c:TypeOfUnit` uses CV AnalysisUnit 2.1.3.
+      xml:
+        name: c:Universe
+      properties:
+        urn:
+          type: string
+        id:
+          type: string
+        agencyID:
+          type: string
+        version:
+          type: string
+        typeOfObject:
+          type: string
+          enum: [Universe]
+        name:
+          type: array
+          items:
+            $ref: "#/components/schemas/Label"
+        label:
+          type: array
+          items:
+            $ref: "#/components/schemas/Label"
+        description:
+          type: array
+          items:
+            $ref: "#/components/schemas/Description"
+        typeOfUnit:
+          type: string
+          description: Maps to `c:TypeOfUnit` (e.g. Individual).
+        isUniversallyUnique:
+          type: boolean
+      required: [id, typeOfObject]
+    UniverseScheme:
+      type: object
+      description: Universe scheme (`c:UniverseScheme`).
+      xml:
+        name: c:UniverseScheme
+      properties:
+        urn:
+          type: string
+        id:
+          type: string
+        agencyID:
+          type: string
+        version:
+          type: string
+        typeOfObject:
+          type: string
+          enum: [UniverseScheme]
+        name:
+          type: array
+          items:
+            $ref: "#/components/schemas/Label"
+        label:
+          type: array
+          items:
+            $ref: "#/components/schemas/Label"
+        universes:
+          type: array
+          items:
+            oneOf:
+              - $ref: "#/components/schemas/Reference"
+              - $ref: "#/components/schemas/Universe"
+          description: Identifiers when references=none; embeds full Universe on children|all.
+        isUniversallyUnique:
+          type: boolean
+      required: [id, typeOfObject]
+    UniverseGroup:
+      type: object
+      description: Universe group (`c:UniverseGroup`). Members are reference-only.
+      xml:
+        name: c:UniverseGroup
+      properties:
+        urn:
+          type: string
+        id:
+          type: string
+        agencyID:
+          type: string
+        version:
+          type: string
+        typeOfObject:
+          type: string
+          enum: [UniverseGroup]
+        name:
+          type: array
+          items:
+            $ref: "#/components/schemas/Label"
+        label:
+          type: array
+          items:
+            $ref: "#/components/schemas/Label"
+        universeReferences:
+          type: array
+          items:
+            $ref: "#/components/schemas/Reference"
+        included:
+          type: array
+          items:
+            type: object
+          description: Materialized Universes when references=children|all
         isUniversallyUnique:
           type: boolean
       required: [id, typeOfObject]
@@ -4984,6 +5460,19 @@ components:
           items:
             type: object
           description: Materialized targets when references=children|all
+        relatedOtherMaterialReference:
+          type: array
+          items:
+            $ref: "#/components/schemas/Reference"
+          xml:
+            name: r:RelatedOtherMaterialReference
+          description: |
+            References to related other materials (`r:RelatedOtherMaterialReference`, 0..n).
+            DDI allows this on every versionable type. Targets are `OtherMaterial` items
+            (see `/other-materials`).
+
+            On `references=children|all` the reference stays in place and the materialized
+            OtherMaterial objects are returned in `included` (reference-only slot, see docs/REFERENCES.md).
         isUniversallyUnique:
           type: boolean
       required: [id, typeOfObject]
@@ -5057,6 +5546,19 @@ components:
           items:
             type: object
           description: Materialized MeasurementItems when references=children|all
+        relatedOtherMaterialReference:
+          type: array
+          items:
+            $ref: "#/components/schemas/Reference"
+          xml:
+            name: r:RelatedOtherMaterialReference
+          description: |
+            References to related other materials (`r:RelatedOtherMaterialReference`, 0..n).
+            DDI allows this on every versionable type. Targets are `OtherMaterial` items
+            (see `/other-materials`).
+
+            On `references=children|all` the reference stays in place and the materialized
+            OtherMaterial objects are returned in `included` (reference-only slot, see docs/REFERENCES.md).
         isUniversallyUnique:
           type: boolean
       required: [id, typeOfObject]
@@ -5114,6 +5616,19 @@ components:
           items:
             type: object
           description: Materialized targets when references=children|all
+        relatedOtherMaterialReference:
+          type: array
+          items:
+            $ref: "#/components/schemas/Reference"
+          xml:
+            name: r:RelatedOtherMaterialReference
+          description: |
+            References to related other materials (`r:RelatedOtherMaterialReference`, 0..n).
+            DDI allows this on every versionable type. Targets are `OtherMaterial` items
+            (see `/other-materials`).
+
+            On `references=children|all` the reference stays in place and the materialized
+            OtherMaterial objects are returned in `included` (reference-only slot, see docs/REFERENCES.md).
         isUniversallyUnique:
           type: boolean
       required: [id, typeOfObject]
@@ -5182,6 +5697,19 @@ components:
           items:
             type: object
           description: Questions (and vars/code lists on references=all)
+        relatedOtherMaterialReference:
+          type: array
+          items:
+            $ref: "#/components/schemas/Reference"
+          xml:
+            name: r:RelatedOtherMaterialReference
+          description: |
+            References to related other materials (`r:RelatedOtherMaterialReference`, 0..n).
+            DDI allows this on every versionable type. Targets are `OtherMaterial` items
+            (see `/other-materials`).
+
+            On `references=children|all` the reference stays in place and the materialized
+            OtherMaterial objects are returned in `included` (reference-only slot, see docs/REFERENCES.md).
         isUniversallyUnique:
           type: boolean
       required: [id]

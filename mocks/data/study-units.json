@@ -42,6 +42,15 @@
     ],
     "versionDate": "2023-06-15",
     "typeOfObject": "StudyUnit",
+    "universeReference": [
+      {
+        "urn": "urn:ddi:example.agency:universe-001:1.0.0",
+        "id": "universe-001",
+        "agencyID": "example.agency",
+        "version": "1.0.0",
+        "typeOfObject": "Universe"
+      }
+    ],
     "measurementSchemeReference": {
       "urn": "urn:ddi:example.agency:measurementscheme-001:1.0.0",
       "id": "measurementscheme-001",
@@ -99,6 +108,7 @@
     "id": "study-002",
     "agencyID": "example.agency",
     "version": "1.0.0",
+    "typeOfObject": "StudyUnit",
     "name": [
       {
         "lang": "en",
@@ -153,6 +163,7 @@
     "id": "study-003",
     "agencyID": "example.agency",
     "version": "1.0.0",
+    "typeOfObject": "StudyUnit",
     "name": [
       {
         "lang": "en",

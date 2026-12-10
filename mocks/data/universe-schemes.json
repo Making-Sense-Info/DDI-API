@@ -1,0 +1,23 @@
+[
+  {
+    "urn": "urn:ddi:example.agency:universescheme-001:1.0.0",
+    "id": "universescheme-001",
+    "agencyID": "example.agency",
+    "version": "1.0.0",
+    "typeOfObject": "UniverseScheme",
+    "name": [
+      { "lang": "en", "value": "Survey universes" },
+      { "lang": "fr", "value": "Univers de l'enquête" }
+    ],
+    "universes": [
+      {
+        "urn": "urn:ddi:example.agency:universe-001:1.0.0",
+        "id": "universe-001",
+        "agencyID": "example.agency",
+        "version": "1.0.0",
+        "typeOfObject": "Universe"
+      }
+    ],
+    "isUniversallyUnique": true
+  }
+]

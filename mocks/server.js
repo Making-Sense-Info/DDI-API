@@ -224,6 +224,9 @@ function buildItemCatalog(query) {
     ['measurements', 'measurements.json', null],
     ['measurementSchemes', 'measurement-schemes.json', null],
     ['measurementGroups', 'measurement-groups.json', null],
+    ['universes', 'universes.json', null],
+    ['universeSchemes', 'universe-schemes.json', null],
+    ['universeGroups', 'universe-groups.json', null],
     ['otherMaterials', 'other-materials.json', null],
     ['otherMaterialSchemes', 'other-material-schemes.json', null],
     ['otherMaterialGroups', 'other-material-groups.json', null]
@@ -263,6 +266,9 @@ const ITEM_SINGLE_SEARCH_ORDER = [
   ['measurements.json', 'measurement'],
   ['measurement-schemes.json', 'measurementScheme'],
   ['measurement-groups.json', 'measurementGroup'],
+  ['universes.json', 'universe'],
+  ['universe-schemes.json', 'universeScheme'],
+  ['universe-groups.json', 'universeGroup'],
   ['other-materials.json', 'otherMaterial'],
   ['other-material-schemes.json', 'otherMaterialScheme'],
   ['other-material-groups.json', 'otherMaterialGroup']
@@ -344,6 +350,10 @@ function findItemByPathSegment(itemIdentifier, query) {
 /** Flatten grouped ItemCatalog into one array for DDI XML (fixed order). */
 function flattenItemCatalogForXml(bundle) {
   const order = [
+    // ResourcePackage XSD order: OtherMaterial(Scheme) before logical products
+    'otherMaterials',
+    'otherMaterialSchemes',
+    'otherMaterialGroups',
     'variables',
     'concepts',
     'conceptSchemes',
@@ -358,7 +368,15 @@ function flattenItemCatalogForXml(bundle) {
     'conceptGroups',
     'codeListGroups',
     'physicalInstances',
-    'dataSets'
+    'dataSets',
+    'universes',
+    'universeSchemes',
+    'universeGroups',
+    'measurements',
+    'measurementSchemes',
+    'measurementGroups',
+    'questions',
+    'instruments'
   ];
   const flat = [];
   for (const key of order) {
@@ -651,6 +669,9 @@ function getMockDataForType(typeOfObject) {
     'MeasurementItem': 'measurements.json',
     'MeasurementScheme': 'measurement-schemes.json',
     'MeasurementGroup': 'measurement-groups.json',
+    'Universe': 'universes.json',
+    'UniverseScheme': 'universe-schemes.json',
+    'UniverseGroup': 'universe-groups.json',
     'OtherMaterial': 'other-materials.json',
     'OtherMaterialScheme': 'other-material-schemes.json',
     'OtherMaterialGroup': 'other-material-groups.json'
@@ -666,6 +687,7 @@ function getTypeForSchemeChildren(propertyName) {
     'codeLists': 'CodeList',
     'categories': 'Category',
     'measurements': 'MeasurementItem',
+    'universes': 'Universe',
     'otherMaterials': 'OtherMaterial',
     'dataSets': 'DataSet'
   };
@@ -739,6 +761,7 @@ function isRefOnlyMemberContainer(obj) {
     t === 'CodeListGroup' ||
     t === 'CategoryGroup' ||
     t === 'MeasurementGroup' ||
+    t === 'UniverseGroup' ||
     t === 'OtherMaterialGroup' ||
     t === 'Group'
   );
@@ -751,9 +774,40 @@ function memberReferenceList(obj) {
   if (t === 'CodeListGroup') return obj.codeListReferences || [];
   if (t === 'CategoryGroup') return obj.categoryReferences || [];
   if (t === 'MeasurementGroup') return obj.measurementReferences || [];
+  if (t === 'UniverseGroup') return obj.universeReferences || [];
   if (t === 'OtherMaterialGroup') return obj.otherMaterialReferences || [];
   if (t === 'Group') return obj.studyUnitReferences || [];
   return [];
+}
+
+/**
+ * Array-valued reference-only slots kept in place on `references=children|all`;
+ * materialized targets go to `included` (docs/REFERENCES.md).
+ */
+const SIBLING_REF_ARRAY_KEYS = ['universeReference', 'relatedOtherMaterialReference'];
+
+function collectSiblingRefTargets(obj, level, visited = new Set()) {
+  const targets = [];
+  if (!obj || typeof obj !== 'object') return targets;
+  const isRecursive = level === 'all';
+  for (const key of SIBLING_REF_ARRAY_KEYS) {
+    for (const ref of [].concat(obj[key] || [])) {
+      const full = resolveSingleReference(ref, level, isRecursive, 0, visited);
+      if (full && full !== ref && !full._circularRef) targets.push(full);
+    }
+  }
+  return targets;
+}
+
+function mergeIncluded(out, targets) {
+  if (!targets.length) return out;
+  const included = Array.isArray(out.included) ? out.included : [];
+  for (const t of targets) {
+    if (t.urn && included.some(i => i.urn === t.urn)) continue;
+    included.push(t);
+  }
+  out.included = included;
+  return out;
 }
 
 /**
@@ -772,11 +826,12 @@ function resolveRefOnlyContainer(obj, level, visited = new Set()) {
     }
   }
 
-  for (const key of ['conceptReference', 'universeReference']) {
-    if (!resolved[key]) continue;
-    const full = resolveSingleReference(resolved[key], level, isRecursive, 0, visited);
-    if (full && full !== resolved[key] && !full._circularRef) {
-      included.push(isRecursive ? resolveReferences(full, level, 0, visited) : full);
+  for (const key of ['conceptReference', ...SIBLING_REF_ARRAY_KEYS]) {
+    for (const ref of [].concat(resolved[key] || [])) {
+      const full = resolveSingleReference(ref, level, isRecursive, 0, visited);
+      if (full && full !== ref && !full._circularRef) {
+        included.push(isRecursive ? resolveReferences(full, level, 0, visited) : full);
+      }
     }
   }
 
@@ -820,6 +875,16 @@ function resolveReferences(obj, level, startDepth = 0, visited = new Set()) {
   
   const resolved = JSON.parse(JSON.stringify(obj)); // Deep clone
   const isRecursive = level === 'all';
+
+  // Array reference-only slots (universeReference, relatedOtherMaterialReference): keep in place,
+  // materialize targets under `included` (top-level object only).
+  const heldSiblingRefs = {};
+  for (const key of SIBLING_REF_ARRAY_KEYS) {
+    if (resolved[key] !== undefined) {
+      heldSiblingRefs[key] = resolved[key];
+      delete resolved[key];
+    }
+  }
   
   // Helper to check if a property is a reference
   function isReferenceProperty(key, value) {
@@ -964,7 +1029,12 @@ function resolveReferences(obj, level, startDepth = 0, visited = new Set()) {
     return processed;
   }
   
-  return processObject(resolved, startDepth);
+  const processedOut = processObject(resolved, startDepth);
+  Object.assign(processedOut, heldSiblingRefs);
+  if (startDepth === 0) {
+    mergeIncluded(processedOut, collectSiblingRefTargets(heldSiblingRefs, level, visited));
+  }
+  return processedOut;
 }
 
 const DEFAULT_PAGE_LIMIT = 100;
@@ -1079,6 +1149,10 @@ function resolveQuestionReferences(question, level) {
   for (const ref of [].concat(out.conceptReference || [])) {
     push(findByRef(concepts, ref));
   }
+  const otherMaterials = loadMock('other-materials.json') || [];
+  for (const ref of [].concat(out.relatedOtherMaterialReference || [])) {
+    push(findByRef(otherMaterials, ref));
+  }
   if (level === 'all') {
     for (const v of included.filter(i => i.typeOfObject === 'Variable' || i.representation)) {
       if (v.conceptReference) push(findByRef(concepts, v.conceptReference));
@@ -1111,6 +1185,10 @@ function resolveInstrumentReferences(instrument, level) {
     if (included.some(i => i.urn && i.urn === obj.urn)) return;
     included.push(obj);
   };
+  const otherMaterials = loadMock('other-materials.json') || [];
+  for (const ref of [].concat(out.relatedOtherMaterialReference || [])) {
+    push(findByRef(otherMaterials, ref));
+  }
   const questions = loadMock('questions.json') || [];
   const qKeys = collectQuestionIdsFromInstrument(out);
   for (const q of questions) {
@@ -1678,7 +1756,62 @@ app.get('/ddi/v1/measurement-groups/:measurementGroupID', (req, res) => {
   sendResponse(req, res, resolved, 'measurementGroup');
 });
 
-// Other materials (OtherMaterial + schemes/groups; StudyUnit uses RelatedOtherMaterialReference)
+// Universes (c:Universe + schemes/groups; groups gated upstream by catalog.universe.groups)
+app.get('/ddi/v1/universes', (req, res) => {
+  serveCollection(req, res, loadMock('universes.json'), null, 'universes');
+});
+
+app.get('/ddi/v1/universes/:universeID', (req, res) => {
+  const references = req.query.references || 'none';
+  const data = loadMock('universes.json');
+  const result = findResourceForRequest(data, req.params.universeID, req.query);
+  if (result.error === 'badrequest') {
+    return res.status(400).json({ error: 'Bad Request', message: result.message });
+  }
+  if (!result.item) {
+    return res.status(404).json({ error: 'Universe not found' });
+  }
+  const resolved = resolveReferences(result.item, references);
+  sendResponse(req, res, resolved, 'universe');
+});
+
+app.get('/ddi/v1/universe-schemes', (req, res) => {
+  serveCollection(req, res, loadMock('universe-schemes.json'), null, 'universeSchemes');
+});
+
+app.get('/ddi/v1/universe-schemes/:universeSchemeID', (req, res) => {
+  const references = req.query.references || 'none';
+  const data = loadMock('universe-schemes.json');
+  const result = findResourceForRequest(data, req.params.universeSchemeID, req.query);
+  if (result.error === 'badrequest') {
+    return res.status(400).json({ error: 'Bad Request', message: result.message });
+  }
+  if (!result.item) {
+    return res.status(404).json({ error: 'Universe scheme not found' });
+  }
+  const resolved = resolveReferences(result.item, references);
+  sendResponse(req, res, resolved, 'universeScheme');
+});
+
+app.get('/ddi/v1/universe-groups', (req, res) => {
+  serveCollection(req, res, loadMock('universe-groups.json'), null, 'universeGroups');
+});
+
+app.get('/ddi/v1/universe-groups/:universeGroupID', (req, res) => {
+  const references = req.query.references || 'none';
+  const data = loadMock('universe-groups.json');
+  const result = findResourceForRequest(data, req.params.universeGroupID, req.query);
+  if (result.error === 'badrequest') {
+    return res.status(400).json({ error: 'Bad Request', message: result.message });
+  }
+  if (!result.item) {
+    return res.status(404).json({ error: 'Universe group not found' });
+  }
+  const resolved = resolveReferences(result.item, references);
+  sendResponse(req, res, resolved, 'universeGroup');
+});
+
+// Other materials (OtherMaterial + schemes/groups; versionable items link via RelatedOtherMaterialReference)
 app.get('/ddi/v1/other-materials', (req, res) => {
   serveCollection(req, res, loadMock('other-materials.json'), null, 'otherMaterials');
 });
@@ -1978,6 +2111,14 @@ app.get('/', (req, res) => {
         list: '/ddi/v1/code-list-groups',
         item: '/ddi/v1/code-list-groups/{codeListGroupID}'
       },
+      questions: {
+        list: '/ddi/v1/questions',
+        item: '/ddi/v1/questions/{questionID}'
+      },
+      instruments: {
+        list: '/ddi/v1/instruments',
+        item: '/ddi/v1/instruments/{instrumentID}'
+      },
       measurements: {
         list: '/ddi/v1/measurements',
         item: '/ddi/v1/measurements/{measurementID}'
@@ -1989,6 +2130,18 @@ app.get('/', (req, res) => {
       measurementGroups: {
         list: '/ddi/v1/measurement-groups',
         item: '/ddi/v1/measurement-groups/{measurementGroupID}'
+      },
+      universes: {
+        list: '/ddi/v1/universes',
+        item: '/ddi/v1/universes/{universeID}'
+      },
+      universeSchemes: {
+        list: '/ddi/v1/universe-schemes',
+        item: '/ddi/v1/universe-schemes/{universeSchemeID}'
+      },
+      universeGroups: {
+        list: '/ddi/v1/universe-groups',
+        item: '/ddi/v1/universe-groups/{universeGroupID}'
       },
       otherMaterials: {
         list: '/ddi/v1/other-materials',

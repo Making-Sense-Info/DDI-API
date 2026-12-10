@@ -78,6 +78,8 @@ function collectRefOnlySiblings(obj) {
   if (type === 'Group' || obj.studyUnitReferences) take(obj.studyUnits);
   if (type === 'MeasurementGroup' || obj.measurementReferences) take(obj.measurements);
   if (type === 'OtherMaterialGroup' || obj.otherMaterialReferences) take(obj.otherMaterials);
+  if (type === 'UniverseGroup' || obj.universeReferences) take(obj.universes);
+  take(obj.universe);
 
   // Questionnaire tree: CCS stays sibling of Instrument; Questions via included
   if (obj.controlConstructScheme) take(obj.controlConstructScheme);
@@ -208,6 +210,9 @@ function convertObjectToDDI(parent, obj) {
       case 'c:UniverseScheme':
         appendName(element, 'c:UniverseSchemeName', obj.name);
         break;
+      case 'c:UniverseGroup':
+        appendName(element, 'c:UniverseGroupName', obj.name);
+        break;
       case 'l:Variable':
         appendName(element, 'l:VariableName', obj.name);
         break;
@@ -285,6 +290,11 @@ function convertObjectToDDI(parent, obj) {
     element.ele('c:TypeOfUnit', obj.typeOfUnit);
   }
 
+  // DDI allows r:RelatedOtherMaterialReference on every versionable type (ref-only slot;
+  // OtherMaterials are ResourcePackage siblings). Emitted right after identity / description.
+  [].concat(obj.relatedOtherMaterialReference || []).forEach(ref =>
+    addReference(element, 'r:RelatedOtherMaterialReference', ref, 'OtherMaterial'));
+
   // Variable: concept / source / basedOn / outParameter
   if (obj.basedOnReference) {
     const basedOn = element.ele('r:BasedOnObject');
@@ -300,7 +310,8 @@ function convertObjectToDDI(parent, obj) {
   }
 
   // Ref-only slots: emit references only (full targets are ResourcePackage siblings).
-  addReference(element, 'r:ConceptReference', obj.conceptReference || obj.concept, 'Concept');
+  [].concat(obj.conceptReference || obj.concept || []).forEach(ref =>
+    addReference(element, 'r:ConceptReference', ref, 'Concept'));
   addReference(element, 'c:SubclassOfReference', obj.subclassOfReference || obj.subclassOf, 'Concept');
   addReference(
     element,
@@ -309,7 +320,8 @@ function convertObjectToDDI(parent, obj) {
     'Variable'
   );
 
-  addReference(element, 'r:UniverseReference', obj.universeReference, 'Universe');
+  [].concat(obj.universeReference || []).forEach(ref =>
+    addReference(element, 'r:UniverseReference', ref, 'Universe'));
   addReference(element, 'r:ProcessingInstructionReference', obj.processingInstructionReference, 'GenerationInstruction');
   addReference(element, 'r:MeasurementReference', obj.measurementReference, 'MeasurementItem');
 
@@ -342,6 +354,7 @@ function convertObjectToDDI(parent, obj) {
   appendMemberArray(element, obj.categories, 'l:Category', 'Category');
   appendMemberArray(element, obj.measurements, 'd:MeasurementItem', 'MeasurementItem');
   appendMemberArray(element, obj.otherMaterials, 'r:OtherMaterial', 'OtherMaterial');
+  appendMemberArray(element, obj.universes, 'c:Universe', 'Universe');
 
   // Groups inside schemes (Mekong: after members)
   if (obj.conceptGroups && Array.isArray(obj.conceptGroups)) {
@@ -394,6 +407,28 @@ function convertObjectToDDI(parent, obj) {
     const refs = obj.otherMaterialReferences || obj.otherMaterials || [];
     refs.forEach(ref => addReference(element, 'r:OtherMaterialReference', ref, 'OtherMaterial'));
   }
+  if (elementName === 'c:UniverseGroup') {
+    const refs = obj.universeReferences || obj.universes || [];
+    refs.forEach(ref => addReference(element, 'r:UniverseReference', ref, 'Universe'));
+  }
+  if (obj.measurementGroups && Array.isArray(obj.measurementGroups)) {
+    obj.measurementGroups.forEach(group => convertObjectToDDI(element, {
+      ...group,
+      typeOfObject: group.typeOfObject || 'MeasurementGroup'
+    }));
+  }
+  if (obj.otherMaterialGroups && Array.isArray(obj.otherMaterialGroups)) {
+    obj.otherMaterialGroups.forEach(group => convertObjectToDDI(element, {
+      ...group,
+      typeOfObject: group.typeOfObject || 'OtherMaterialGroup'
+    }));
+  }
+  if (obj.universeGroups && Array.isArray(obj.universeGroups)) {
+    obj.universeGroups.forEach(group => convertObjectToDDI(element, {
+      ...group,
+      typeOfObject: group.typeOfObject || 'UniverseGroup'
+    }));
+  }
   if (elementName === 'g:Group' && obj.name && Array.isArray(obj.name) && !obj.citation) {
     const citation = element.ele('r:Citation');
     const title = citation.ele('r:Title');
@@ -425,8 +460,6 @@ function convertObjectToDDI(parent, obj) {
     addReference(element, 'r:MeasurementSchemeReference', obj.measurementSchemeReference, 'MeasurementScheme');
     const instrRefs = [].concat(obj.instrumentReference || []);
     instrRefs.forEach(ref => addReference(element, 'r:InstrumentReference', ref, 'Instrument'));
-    const omRefs = [].concat(obj.relatedOtherMaterialReference || []);
-    omRefs.forEach(ref => addReference(element, 'r:RelatedOtherMaterialReference', ref, 'OtherMaterial'));
   }
 
   // OtherMaterial (TypeOfMaterial + ExternalURLReference)
@@ -467,8 +500,6 @@ function convertObjectToDDI(parent, obj) {
     if (obj.responseDomain) {
       appendResponseDomain(element, obj.responseDomain);
     }
-    [].concat(obj.conceptReference || []).forEach(ref =>
-      addReference(element, 'r:ConceptReference', ref, 'Concept'));
     // Profile extension (not in strict QuestionItem content model): VariableReference
     [].concat(obj.variableReference || []).forEach(ref =>
       addReference(element, 'r:VariableReference', ref, 'Variable'));
@@ -552,6 +583,9 @@ function appendMemberArray(element, members, stubElementName, typeName) {
     parentName === 'l:VariableGroup' ||
     parentName === 'l:CodeListGroup' ||
     parentName === 'l:CategoryGroup' ||
+    parentName === 'd:MeasurementGroup' ||
+    parentName === 'c:UniverseGroup' ||
+    parentName === 'r:OtherMaterialGroup' ||
     parentName === 'g:Group'
   ) {
     return;
@@ -671,6 +705,7 @@ function getDDIElementName(obj) {
       case 'Code': return 'l:Code';
       case 'Universe': return 'c:Universe';
       case 'UniverseScheme': return 'c:UniverseScheme';
+      case 'UniverseGroup': return 'c:UniverseGroup';
       case 'StudyUnit': return 's:StudyUnit';
       case 'Group': return 'g:Group';
       case 'CodeListGroup': return 'l:CodeListGroup';
@@ -716,6 +751,12 @@ function getDDIElementName(obj) {
   if (obj.variables !== undefined) return 'l:VariableScheme';
   if (obj.measurements !== undefined && (obj.typeOfObject === 'MeasurementScheme' || obj.measurementGroups !== undefined)) {
     return 'd:MeasurementScheme';
+  }
+  if (obj.universes !== undefined && (obj.typeOfObject === 'UniverseScheme' || obj.universeGroups !== undefined)) {
+    return 'c:UniverseScheme';
+  }
+  if (obj.universeReferences !== undefined) {
+    return 'c:UniverseGroup';
   }
   if (obj.otherMaterials !== undefined && (obj.typeOfObject === 'OtherMaterialScheme' || obj.otherMaterialGroups !== undefined)) {
     return 'r:OtherMaterialScheme';

@@ -1,0 +1,23 @@
+[
+  {
+    "urn": "urn:ddi:example.agency:universe-001:1.0.0",
+    "id": "universe-001",
+    "agencyID": "example.agency",
+    "version": "1.0.0",
+    "typeOfObject": "Universe",
+    "name": [
+      { "lang": "en", "value": "Resident adults" },
+      { "lang": "fr", "value": "Adultes résidents" }
+    ],
+    "label": [
+      { "lang": "en", "value": "Adults living in the country" },
+      { "lang": "fr", "value": "Adultes vivant dans le pays" }
+    ],
+    "description": [
+      { "lang": "en", "value": "Persons aged 18 or over residing in private households." },
+      { "lang": "fr", "value": "Personnes de 18 ans ou plus résidant en ménage ordinaire." }
+    ],
+    "typeOfUnit": "Individual",
+    "isUniversallyUnique": true
+  }
+]
