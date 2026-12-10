@@ -76,6 +76,8 @@ function collectRefOnlySiblings(obj) {
   if (type === 'CodeListGroup' || obj.codeListReferences) take(obj.codeLists);
   if (type === 'CategoryGroup' || obj.categoryReferences) take(obj.categories);
   if (type === 'Group' || obj.studyUnitReferences) take(obj.studyUnits);
+  if (type === 'MeasurementGroup' || obj.measurementReferences) take(obj.measurements);
+  if (type === 'OtherMaterialGroup' || obj.otherMaterialReferences) take(obj.otherMaterials);
 
   // Questionnaire tree: CCS stays sibling of Instrument; Questions via included
   if (obj.controlConstructScheme) take(obj.controlConstructScheme);
@@ -239,6 +241,24 @@ function convertObjectToDDI(parent, obj) {
       case 'd:QuestionGrid':
         appendName(element, 'd:QuestionGridName', obj.name);
         break;
+      case 'd:MeasurementItem':
+        appendName(element, 'd:MeasurementItemName', obj.name);
+        break;
+      case 'd:MeasurementScheme':
+        appendName(element, 'd:MeasurementSchemeName', obj.name);
+        break;
+      case 'd:MeasurementGroup':
+        appendName(element, 'd:MeasurementGroupName', obj.name);
+        break;
+      case 'r:OtherMaterial':
+        appendName(element, 'r:OtherMaterialName', obj.name);
+        break;
+      case 'r:OtherMaterialScheme':
+        appendName(element, 'r:OtherMaterialSchemeName', obj.name);
+        break;
+      case 'r:OtherMaterialGroup':
+        appendName(element, 'r:OtherMaterialGroupName', obj.name);
+        break;
       case 'd:Instrument':
         appendName(element, 'd:InstrumentName', obj.name);
         break;
@@ -320,6 +340,8 @@ function convertObjectToDDI(parent, obj) {
   appendMemberArray(element, obj.variables, 'l:Variable', 'Variable');
   appendMemberArray(element, obj.codeLists, 'l:CodeList', 'CodeList');
   appendMemberArray(element, obj.categories, 'l:Category', 'Category');
+  appendMemberArray(element, obj.measurements, 'd:MeasurementItem', 'MeasurementItem');
+  appendMemberArray(element, obj.otherMaterials, 'r:OtherMaterial', 'OtherMaterial');
 
   // Groups inside schemes (Mekong: after members)
   if (obj.conceptGroups && Array.isArray(obj.conceptGroups)) {
@@ -360,8 +382,17 @@ function convertObjectToDDI(parent, obj) {
     refs.forEach(ref => addReference(element, 'r:CategoryReference', ref, 'Category'));
   }
   if (elementName === 'g:Group') {
+    addReference(element, 'r:MeasurementSchemeReference', obj.measurementSchemeReference, 'MeasurementScheme');
     const refs = obj.studyUnitReferences || obj.studyUnits || [];
     refs.forEach(ref => addReference(element, 'r:StudyUnitReference', ref, 'StudyUnit'));
+  }
+  if (elementName === 'd:MeasurementGroup') {
+    const refs = obj.measurementReferences || obj.measurements || [];
+    refs.forEach(ref => addReference(element, 'r:MeasurementItemReference', ref, 'MeasurementItem'));
+  }
+  if (elementName === 'r:OtherMaterialGroup') {
+    const refs = obj.otherMaterialReferences || obj.otherMaterials || [];
+    refs.forEach(ref => addReference(element, 'r:OtherMaterialReference', ref, 'OtherMaterial'));
   }
   if (elementName === 'g:Group' && obj.name && Array.isArray(obj.name) && !obj.citation) {
     const citation = element.ele('r:Citation');
@@ -391,8 +422,38 @@ function convertObjectToDDI(parent, obj) {
     }
   }
   if (elementName === 's:StudyUnit') {
+    addReference(element, 'r:MeasurementSchemeReference', obj.measurementSchemeReference, 'MeasurementScheme');
     const instrRefs = [].concat(obj.instrumentReference || []);
     instrRefs.forEach(ref => addReference(element, 'r:InstrumentReference', ref, 'Instrument'));
+    const omRefs = [].concat(obj.relatedOtherMaterialReference || []);
+    omRefs.forEach(ref => addReference(element, 'r:RelatedOtherMaterialReference', ref, 'OtherMaterial'));
+  }
+
+  // OtherMaterial (TypeOfMaterial + ExternalURLReference)
+  if (elementName === 'r:OtherMaterial') {
+    if (obj.typeOfMaterial) {
+      element.ele('r:TypeOfMaterial', obj.typeOfMaterial);
+    }
+    const url = obj.url || obj.externalURLReference;
+    if (url) {
+      element.ele('r:ExternalURLReference', url);
+    }
+  }
+
+  // MeasurementItem (Making Sense profile — optional VariableReference)
+  if (elementName === 'd:MeasurementItem') {
+    if (Array.isArray(obj.intent)) {
+      obj.intent.forEach(t => {
+        const intent = element.ele('r:MeasurementItemIntent');
+        intent.ele('r:Content', t.value).att('xml:lang', t.lang);
+      });
+    }
+    if (obj.measureUnit) {
+      const domain = element.ele('d:NumericDomain');
+      domain.ele('r:MeasurementUnit', obj.measureUnit);
+    }
+    [].concat(obj.variableReference || []).forEach(ref =>
+      addReference(element, 'r:VariableReference', ref, 'Variable'));
   }
 
   // QuestionItem / QuestionGrid (Making Sense profile)
@@ -617,6 +678,12 @@ function getDDIElementName(obj) {
       case 'DataSet': return 'i:DataSet';
       case 'QuestionItem': return 'd:QuestionItem';
       case 'QuestionGrid': return 'd:QuestionGrid';
+      case 'MeasurementItem': return 'd:MeasurementItem';
+      case 'MeasurementScheme': return 'd:MeasurementScheme';
+      case 'MeasurementGroup': return 'd:MeasurementGroup';
+      case 'OtherMaterial': return 'r:OtherMaterial';
+      case 'OtherMaterialScheme': return 'r:OtherMaterialScheme';
+      case 'OtherMaterialGroup': return 'r:OtherMaterialGroup';
       case 'Instrument': return 'd:Instrument';
       case 'ControlConstructScheme': return 'd:ControlConstructScheme';
       case 'Sequence': return 'd:Sequence';
@@ -647,6 +714,15 @@ function getDDIElementName(obj) {
   if (obj.variableGroups !== undefined) return 'l:VariableScheme';
   if (obj.concepts !== undefined) return 'c:ConceptScheme';
   if (obj.variables !== undefined) return 'l:VariableScheme';
+  if (obj.measurements !== undefined && (obj.typeOfObject === 'MeasurementScheme' || obj.measurementGroups !== undefined)) {
+    return 'd:MeasurementScheme';
+  }
+  if (obj.otherMaterials !== undefined && (obj.typeOfObject === 'OtherMaterialScheme' || obj.otherMaterialGroups !== undefined)) {
+    return 'r:OtherMaterialScheme';
+  }
+  if (obj.otherMaterialReferences !== undefined) {
+    return 'r:OtherMaterialGroup';
+  }
   if (obj.codeLists !== undefined) return 'l:CodeListScheme';
   if (obj.categories !== undefined) return 'l:CategoryScheme';
   if (obj.codes !== undefined) return 'l:CodeList';

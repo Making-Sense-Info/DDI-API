@@ -220,7 +220,13 @@ function buildItemCatalog(query) {
     ['physicalInstances', 'physical-instances.json', 'physical-instances'],
     ['dataSets', 'datasets.json', 'datasets'],
     ['questions', 'questions.json', null],
-    ['instruments', 'instruments.json', null]
+    ['instruments', 'instruments.json', null],
+    ['measurements', 'measurements.json', null],
+    ['measurementSchemes', 'measurement-schemes.json', null],
+    ['measurementGroups', 'measurement-groups.json', null],
+    ['otherMaterials', 'other-materials.json', null],
+    ['otherMaterialSchemes', 'other-material-schemes.json', null],
+    ['otherMaterialGroups', 'other-material-groups.json', null]
   ];
 
   const bundle = {};
@@ -253,7 +259,13 @@ const ITEM_SINGLE_SEARCH_ORDER = [
   ['physical-instances.json', 'physicalInstance'],
   ['datasets.json', 'dataSet'],
   ['questions.json', 'question'],
-  ['instruments.json', 'instrument']
+  ['instruments.json', 'instrument'],
+  ['measurements.json', 'measurement'],
+  ['measurement-schemes.json', 'measurementScheme'],
+  ['measurement-groups.json', 'measurementGroup'],
+  ['other-materials.json', 'otherMaterial'],
+  ['other-material-schemes.json', 'otherMaterialScheme'],
+  ['other-material-groups.json', 'otherMaterialGroup']
 ];
 
 /**
@@ -635,7 +647,13 @@ function getMockDataForType(typeOfObject) {
     'DataSet': 'datasets.json',
     'QuestionItem': 'questions.json',
     'QuestionGrid': 'questions.json',
-    'Instrument': 'instruments.json'
+    'Instrument': 'instruments.json',
+    'MeasurementItem': 'measurements.json',
+    'MeasurementScheme': 'measurement-schemes.json',
+    'MeasurementGroup': 'measurement-groups.json',
+    'OtherMaterial': 'other-materials.json',
+    'OtherMaterialScheme': 'other-material-schemes.json',
+    'OtherMaterialGroup': 'other-material-groups.json'
   };
   return typeMap[typeOfObject] || null;
 }
@@ -647,6 +665,8 @@ function getTypeForSchemeChildren(propertyName) {
     'variables': 'Variable',
     'codeLists': 'CodeList',
     'categories': 'Category',
+    'measurements': 'MeasurementItem',
+    'otherMaterials': 'OtherMaterial',
     'dataSets': 'DataSet'
   };
   return typeMap[propertyName] || null;
@@ -718,6 +738,8 @@ function isRefOnlyMemberContainer(obj) {
     t === 'ConceptGroup' ||
     t === 'CodeListGroup' ||
     t === 'CategoryGroup' ||
+    t === 'MeasurementGroup' ||
+    t === 'OtherMaterialGroup' ||
     t === 'Group'
   );
 }
@@ -728,6 +750,8 @@ function memberReferenceList(obj) {
   if (t === 'ConceptGroup') return obj.conceptReferences || [];
   if (t === 'CodeListGroup') return obj.codeListReferences || [];
   if (t === 'CategoryGroup') return obj.categoryReferences || [];
+  if (t === 'MeasurementGroup') return obj.measurementReferences || [];
+  if (t === 'OtherMaterialGroup') return obj.otherMaterialReferences || [];
   if (t === 'Group') return obj.studyUnitReferences || [];
   return [];
 }
@@ -1596,6 +1620,122 @@ app.get('/ddi/v1/questions/:questionID', (req, res) => {
   sendResponse(req, res, resolved, 'question');
 });
 
+// Measurements (MeasurementItem + schemes/groups; StudyUnit / g:Group use MeasurementSchemeReference)
+app.get('/ddi/v1/measurements', (req, res) => {
+  serveCollection(req, res, loadMock('measurements.json'), null, 'measurements');
+});
+
+app.get('/ddi/v1/measurements/:measurementID', (req, res) => {
+  const { measurementID } = req.params;
+  const references = req.query.references || 'none';
+  const data = loadMock('measurements.json');
+  const result = findResourceForRequest(data, measurementID, req.query);
+  if (result.error === 'badrequest') {
+    return res.status(400).json({ error: 'Bad Request', message: result.message });
+  }
+  if (!result.item) {
+    return res.status(404).json({ error: 'Measurement not found' });
+  }
+  const resolved = resolveReferences(result.item, references);
+  sendResponse(req, res, resolved, 'measurement');
+});
+
+app.get('/ddi/v1/measurement-schemes', (req, res) => {
+  serveCollection(req, res, loadMock('measurement-schemes.json'), null, 'measurementSchemes');
+});
+
+app.get('/ddi/v1/measurement-schemes/:measurementSchemeID', (req, res) => {
+  const { measurementSchemeID } = req.params;
+  const references = req.query.references || 'none';
+  const data = loadMock('measurement-schemes.json');
+  const result = findResourceForRequest(data, measurementSchemeID, req.query);
+  if (result.error === 'badrequest') {
+    return res.status(400).json({ error: 'Bad Request', message: result.message });
+  }
+  if (!result.item) {
+    return res.status(404).json({ error: 'Measurement scheme not found' });
+  }
+  const resolved = resolveReferences(result.item, references);
+  sendResponse(req, res, resolved, 'measurementScheme');
+});
+
+app.get('/ddi/v1/measurement-groups', (req, res) => {
+  serveCollection(req, res, loadMock('measurement-groups.json'), null, 'measurementGroups');
+});
+
+app.get('/ddi/v1/measurement-groups/:measurementGroupID', (req, res) => {
+  const { measurementGroupID } = req.params;
+  const references = req.query.references || 'none';
+  const data = loadMock('measurement-groups.json');
+  const result = findResourceForRequest(data, measurementGroupID, req.query);
+  if (result.error === 'badrequest') {
+    return res.status(400).json({ error: 'Bad Request', message: result.message });
+  }
+  if (!result.item) {
+    return res.status(404).json({ error: 'Measurement group not found' });
+  }
+  const resolved = resolveReferences(result.item, references);
+  sendResponse(req, res, resolved, 'measurementGroup');
+});
+
+// Other materials (OtherMaterial + schemes/groups; StudyUnit uses RelatedOtherMaterialReference)
+app.get('/ddi/v1/other-materials', (req, res) => {
+  serveCollection(req, res, loadMock('other-materials.json'), null, 'otherMaterials');
+});
+
+app.get('/ddi/v1/other-materials/:otherMaterialID', (req, res) => {
+  const { otherMaterialID } = req.params;
+  const references = req.query.references || 'none';
+  const data = loadMock('other-materials.json');
+  const result = findResourceForRequest(data, otherMaterialID, req.query);
+  if (result.error === 'badrequest') {
+    return res.status(400).json({ error: 'Bad Request', message: result.message });
+  }
+  if (!result.item) {
+    return res.status(404).json({ error: 'Other material not found' });
+  }
+  const resolved = resolveReferences(result.item, references);
+  sendResponse(req, res, resolved, 'otherMaterial');
+});
+
+app.get('/ddi/v1/other-material-schemes', (req, res) => {
+  serveCollection(req, res, loadMock('other-material-schemes.json'), null, 'otherMaterialSchemes');
+});
+
+app.get('/ddi/v1/other-material-schemes/:otherMaterialSchemeID', (req, res) => {
+  const { otherMaterialSchemeID } = req.params;
+  const references = req.query.references || 'none';
+  const data = loadMock('other-material-schemes.json');
+  const result = findResourceForRequest(data, otherMaterialSchemeID, req.query);
+  if (result.error === 'badrequest') {
+    return res.status(400).json({ error: 'Bad Request', message: result.message });
+  }
+  if (!result.item) {
+    return res.status(404).json({ error: 'Other material scheme not found' });
+  }
+  const resolved = resolveReferences(result.item, references);
+  sendResponse(req, res, resolved, 'otherMaterialScheme');
+});
+
+app.get('/ddi/v1/other-material-groups', (req, res) => {
+  serveCollection(req, res, loadMock('other-material-groups.json'), null, 'otherMaterialGroups');
+});
+
+app.get('/ddi/v1/other-material-groups/:otherMaterialGroupID', (req, res) => {
+  const { otherMaterialGroupID } = req.params;
+  const references = req.query.references || 'none';
+  const data = loadMock('other-material-groups.json');
+  const result = findResourceForRequest(data, otherMaterialGroupID, req.query);
+  if (result.error === 'badrequest') {
+    return res.status(400).json({ error: 'Bad Request', message: result.message });
+  }
+  if (!result.item) {
+    return res.status(404).json({ error: 'Other material group not found' });
+  }
+  const resolved = resolveReferences(result.item, references);
+  sendResponse(req, res, resolved, 'otherMaterialGroup');
+});
+
 // Instruments (+ ControlConstructScheme; references=children|all materialize Questions / linked items)
 app.get('/ddi/v1/instruments', (req, res) => {
   serveCollection(req, res, loadMock('instruments.json'), null, 'instruments');
@@ -1837,6 +1977,30 @@ app.get('/', (req, res) => {
       codeListGroups: {
         list: '/ddi/v1/code-list-groups',
         item: '/ddi/v1/code-list-groups/{codeListGroupID}'
+      },
+      measurements: {
+        list: '/ddi/v1/measurements',
+        item: '/ddi/v1/measurements/{measurementID}'
+      },
+      measurementSchemes: {
+        list: '/ddi/v1/measurement-schemes',
+        item: '/ddi/v1/measurement-schemes/{measurementSchemeID}'
+      },
+      measurementGroups: {
+        list: '/ddi/v1/measurement-groups',
+        item: '/ddi/v1/measurement-groups/{measurementGroupID}'
+      },
+      otherMaterials: {
+        list: '/ddi/v1/other-materials',
+        item: '/ddi/v1/other-materials/{otherMaterialID}'
+      },
+      otherMaterialSchemes: {
+        list: '/ddi/v1/other-material-schemes',
+        item: '/ddi/v1/other-material-schemes/{otherMaterialSchemeID}'
+      },
+      otherMaterialGroups: {
+        list: '/ddi/v1/other-material-groups',
+        item: '/ddi/v1/other-material-groups/{otherMaterialGroupID}'
       },
       physicalInstances: {
         list: '/ddi/v1/physical-instances',
