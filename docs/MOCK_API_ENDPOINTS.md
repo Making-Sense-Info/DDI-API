@@ -9,7 +9,7 @@ The mock server serves realistic data examples in both French and English, inclu
 - Concepts (incl. `subclassOfReference`)
 - Concept Schemes (+ nested ConceptGroups)
 - Variable Schemes (+ nested VariableGroups)
-- First-class groups: VariableGroups, ConceptGroups, CodeListGroups, StudyGroups (`g:Group`)
+- First-class groups: VariableGroups, ConceptGroups, CodeListGroups, StudyGroups (`g:Group` packaging; TypeOfGroup Catalog|Dataset; no Instrument as child)
 - Code Lists
 - Code List Schemes
 - Category Schemes
@@ -757,7 +757,7 @@ mocks/
 │   ├── category-schemes.json
 │   ├── categories.json
 │   ├── study-units.json
-│   ├── study-groups.json             # g:Group / study series
+│   ├── study-groups.json             # g:Group packaging (TypeOfGroup Catalog|Dataset)
 │   ├── variable-groups.json
 │   ├── concept-groups.json
 │   ├── code-list-groups.json
@@ -808,10 +808,10 @@ All mock data includes bilingual content (French and English) with:
 - `category-003`: Other
 
 **Groups / study series:**
-- `variablegroup-001`: Sociodemographic variables (var-001, var-002)
+- `variablegroup-001`: Sociodemographic variables (var-001, var-002); `universeReference` → `universe-001`
 - `conceptgroup-001`: Anthropometric concepts
 - `codelistgroup-001`: Demographic code lists
-- `studygroup-001`: National health surveys (`g:Group` → study-001, study-002)
+- `studygroup-001`: National health surveys (`g:Group`, `typeOfGroup` Catalog → phys-001, study-001, study-002; `universeReference` → `universe-001`; Instrument memberships are not g:Group children)
 
 **Questions / instruments:**
 - `q-age-001`: NumericDomain age question
@@ -825,13 +825,17 @@ All mock data includes bilingual content (French and English) with:
 
 **Universes:**
 - `universe-001` (`c:Universe`, `typeOfUnit` Individual), `universescheme-001`, `universegroup-001` (contract sample; Vam may 404 `/universe-groups` when `catalog.universe.groups=false`)
-- `var-001` and `study-001` carry `universeReference` → `universe-001`
+- `var-001`, `variablegroup-001`, `study-001`, and `studygroup-001` carry `universeReference` → `universe-001`
 
 **Other materials:**
 - `om-codebook-001` / `om-questionnaire-001`: OtherMaterials
 - `othermaterialscheme-001` / `othermaterialgroup-001`
 - `r:RelatedOtherMaterialReference` (JSON `relatedOtherMaterialReference`, array) is allowed on every versionable type. In the mock it is set on `study-001`, `studygroup-001`, `var-001`, `variablegroup-001`, `mi-height-001`, `q-age-001` and `instr-aq-001`
 - With `references=children|all`, `universeReference` and `relatedOtherMaterialReference` stay in place and the materialized Universe / OtherMaterial objects come back in `included` (sibling elements in XML)
+
+**User attribute pairs:**
+- `r:UserAttributePair` (JSON `userAttributePair`, array of `attributeKey` / `attributeValue` CodeValue objects) is available on essentially every Identifiable/Versionable (same scope as RelatedOtherMaterialReference). Pairs are inline on the object — there is no `/user-attribute-pairs` collection.
+- Mock samples: `study-001`, `var-001`, and `instr-aq-001` include HealthDCAT-style keys (`healthdcatap:hdab@fr` / `@en`) plus one `bassac:system` pair. XML emission places `r:UserAttributePair` after `r:UserID` with `r:AttributeKey` / `r:AttributeValue` text and CV attributes when present.
 
 ```bash
 curl "http://localhost:4010/ddi/v1/questions"

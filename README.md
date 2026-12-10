@@ -20,8 +20,9 @@ Variable, CodeList, Concept, Schemes, and Groups XML/JSON follow the Making Sens
 - Groups: `c:ConceptGroup` / `l:VariableGroup` / `l:CodeListGroup` / `d:MeasurementGroup` / `r:OtherMaterialGroup` (member references); first-class lists `/variable-groups`, `/concept-groups`, `/code-list-groups`, `/measurement-groups`, `/other-material-groups`
 - Measurements: `/measurements`, `/measurement-schemes`; StudyUnit / packaging `g:Group` use `r:MeasurementSchemeReference` (not nested MeasurementItemReference)
 - Other materials: `/other-materials`, `/other-material-schemes`; any versionable item (StudyUnit, Group, Variable, MeasurementItem, QuestionItem, Instrument, item groups) can carry `r:RelatedOtherMaterialReference` (JSON `relatedOtherMaterialReference`, array; targets come back in `included` on `references=children|all`); ResourcePackage XSD order places OtherMaterialScheme before logical products
+- User attribute pairs: Identifiable/Versionable items can carry `r:UserAttributePair` (JSON `userAttributePair`, array of `attributeKey` / `attributeValue` CodeValue objects — DDI `StandardKeyValuePairType`). Same scope as `relatedOtherMaterialReference`; pairs are inline (no collection endpoint)
 - Universes: `/universes`, `/universe-schemes`, `/universe-groups` (`c:Universe` + `c:TypeOfUnit`; scheme embeds members; group = refs only). StudyUnit / `g:Group` / Variable / item groups use `r:UniverseReference`. Vam may gate `/universe-groups` with `catalog.universe.groups=false`
-- Study series: `/study-groups` as `g:Group` with `r:StudyUnitReference`
+- Study series / packaging: `/study-groups` as `g:Group` with optional `g:TypeOfGroup` Catalog|Dataset; children `r:PhysicalInstanceReference*` / `r:StudyUnitReference*` / nested `r:GroupReference*` (Instrument memberships are not g:Group children)
 - Identity: JSON `agencyID` → XML `r:Agency`
 
 When changing that contract, update `ddi-rest.yaml`, mock JSON under `mocks/data/`, `mocks/ddi-xml-converter.js`, and [docs/REFERENCES.md](docs/REFERENCES.md) (`references` vs DDI 3.3 embed/ref-only rules) together.

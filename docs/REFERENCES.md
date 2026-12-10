@@ -62,7 +62,7 @@ Example — **illegal** even with `references=children`:
 </g:ResourcePackage>
 ```
 
-### Special case — `g:Group` (study series)
+### Special case — `g:Group` (packaging / study series)
 
 | Parent | Member content (3.3) | Docs |
 |--------|----------------------|------|
@@ -70,7 +70,9 @@ Example — **illegal** even with `references=children`:
 
 Both embed and reference are schema-valid. **This profile** keeps `r:StudyUnitReference` inside the group and appends `s:StudyUnit` siblings when `references=children|all` (same ResourcePackage pattern as other groups), so clients share one resolution shape.
 
-Packaging `g:Group` may also hold `r:PhysicalInstanceReference` and nested `r:GroupReference` (XSD order: PhysicalInstance* → StudyUnit* → Group*). Those stay references inside the parent; resolved targets are ResourcePackage siblings on `references=children|all`.
+Optional `g:TypeOfGroup` uses the Bassac / Mekong CV codes **Catalog** | **Dataset** (DDI→DCAT). Packaging `g:Group` may also hold `r:PhysicalInstanceReference` and nested `r:GroupReference` (XSD order: PhysicalInstance* → StudyUnit* → Group*). Those stay references inside the parent; resolved targets are ResourcePackage siblings on `references=children|all`.
+
+Instrument packaging memberships are **not** emitted as `g:Group` children (instruments stay on StudyUnit via `instrumentReference` / DataCollection).
 
 MeasurementItems attached to a packaging group or StudyUnit are **not** legal direct children of `g:Group` / `s:StudyUnit`. This profile emits `r:MeasurementSchemeReference` and a synthetic `d:MeasurementScheme` ResourcePackage sibling when those items are listed.
 
@@ -86,6 +88,7 @@ These slots are reference elements only (no inline substitute in the parent):
 | `l:CodeList` | `r:CategorySchemeReference` |
 | `l:VariableGroup` (etc.) | optional defining `r:ConceptReference` / universe refs |
 | any versionable item (`l:Variable`, `d:MeasurementItem`, `d:QuestionItem`, `d:Instrument`, `g:Group`, `s:StudyUnit`, groups, …) | `r:RelatedOtherMaterialReference` (JSON `relatedOtherMaterialReference`, array) |
+| any Identifiable/Versionable (same scope as RelatedOtherMaterialReference) | `r:UserAttributePair` (JSON `userAttributePair`, array) — inline `StandardKeyValuePairType` (`attributeKey` / `attributeValue` CodeValue); not a reference slot and not a separate collection |
 
 On `references=children|all`:
 
@@ -98,7 +101,7 @@ On `references=children|all`:
 2. `children` / `all` —
    - **Schemes:** embed members in place.
    - **Groups (Variable/Concept/CodeList/Category):** never embed members; sibling / `included` only.
-   - **`g:Group`:** this profile = refs inside + sibling StudyUnits.
+   - **`g:Group`:** this profile = refs inside + sibling StudyUnits / PhysicalInstances / nested Groups; optional TypeOfGroup Catalog|Dataset; no Instrument as child.
    - **Item `*Reference` slots:** refs inside + sibling / `included`.
 3. `all` adds recursive expansion of those resolved objects (same embed-vs-sibling rules at each hop).
 
@@ -112,7 +115,7 @@ On `references=children|all`:
 | `d:QuestionItem` | Response domain inline; `r:ConceptReference`; optional profile `r:VariableReference` | Variables / CodeLists via `included` on `references=children\|all` (Question GET or Instrument expansion). |
 | `d:MeasurementItem` | Intent / NumericDomain+unit; optional profile `r:VariableReference` | Variables via `included` on `references=children\|all`. |
 | `r:OtherMaterial` | `r:TypeOfMaterial`; `r:ExternalURLReference` (JSON `url` / `externalURLReference`) | Standalone item; scheme embed, or target of `r:RelatedOtherMaterialReference` from any versionable item. |
-| `s:StudyUnit` | `instrumentReference` (profile); optional `r:MeasurementSchemeReference`; `r:RelatedOtherMaterialReference` | Ref-only; Instruments / MeasurementScheme / OtherMaterials as siblings when resolved. |
+| `s:StudyUnit` | `instrumentReference` (profile); optional `r:MeasurementSchemeReference`; `r:RelatedOtherMaterialReference`; optional `r:UserAttributePair` | Ref-only for Instruments / MeasurementScheme / OtherMaterials as siblings when resolved; user attribute pairs stay inline. |
 
 Instrument GET: `references=children` → Questions in `included` / XML siblings; `references=all` → also Variables / CodeLists linked from those questions.
 
