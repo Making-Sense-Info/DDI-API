@@ -88,7 +88,7 @@ These slots are reference elements only (no inline substitute in the parent):
 | `l:CodeList` | `r:CategorySchemeReference` |
 | `l:VariableGroup` (etc.) | optional defining `r:ConceptReference` / universe refs |
 | any versionable item (`l:Variable`, `d:MeasurementItem`, `d:QuestionItem`, `d:Instrument`, `g:Group`, `s:StudyUnit`, groups, …) | `r:RelatedOtherMaterialReference` (JSON `relatedOtherMaterialReference`, array) |
-| any Identifiable/Versionable (same scope as RelatedOtherMaterialReference) | `r:UserAttributePair` (JSON `userAttributePair`, array) — inline `StandardKeyValuePairType` (`attributeKey` / `attributeValue` CodeValue); not a reference slot and not a separate collection |
+| any Identifiable/Versionable (broader than RelatedOtherMaterialReference: also Concept / Code / Category / schemes / PhysicalInstance / DataSet, …) | `r:UserAttributePair` (JSON `userAttributePair`, array) — inline `StandardKeyValuePairType` (`attributeKey` / `attributeValue` CodeValue); not a reference slot and not a separate collection |
 
 On `references=children|all`:
 

@@ -834,7 +834,7 @@ All mock data includes bilingual content (French and English) with:
 - With `references=children|all`, `universeReference` and `relatedOtherMaterialReference` stay in place and the materialized Universe / OtherMaterial objects come back in `included` (sibling elements in XML)
 
 **User attribute pairs:**
-- `r:UserAttributePair` (JSON `userAttributePair`, array of `attributeKey` / `attributeValue` CodeValue objects) is available on essentially every Identifiable/Versionable (same scope as RelatedOtherMaterialReference). Pairs are inline on the object — there is no `/user-attribute-pairs` collection.
+- `r:UserAttributePair` (JSON `userAttributePair`, array of `attributeKey` / `attributeValue` CodeValue objects) is available on essentially every Identifiable/Versionable (broader than RelatedOtherMaterialReference: also Concept, Code, Category, schemes, PhysicalInstance, DataSet, …). Pairs are inline on the object — there is no `/user-attribute-pairs` collection.
 - Mock samples: `study-001`, `var-001`, and `instr-aq-001` include HealthDCAT-style keys (`healthdcatap:hdab@fr` / `@en`) plus one `bassac:system` pair. XML emission places `r:UserAttributePair` after `r:UserID` with `r:AttributeKey` / `r:AttributeValue` text and CV attributes when present.
 
 ```bash
