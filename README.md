@@ -1,6 +1,6 @@
 # DDI API
 
-REST API for **DDI Lifecycle** ([DDI-L](https://ddialliance.org/)) metadata — study units, datasets, variables, concepts, schemes, questions, instruments (questionnaires / control constructs), and related structure items.
+REST API for **DDI Lifecycle** ([DDI-L](https://ddialliance.org/)) metadata — study units, datasets, variables, concepts, schemes, questions, measurements, other materials, instruments (questionnaires / control constructs), and related structure items.
 
 **Current scope:** DDI-L **3.3** only (vendor media types `application/vnd.ddi.structure+json;version=3.3` and XML equivalent).
 
@@ -17,7 +17,9 @@ Variable, CodeList, Concept, Schemes, and Groups XML/JSON follow the Making Sens
 - Concept: `c:Concept` + `c:SubclassOfReference` (no `c:Definition`)
 - CodeList / Category: `l:CodeList`, `l:Code`, `l:CategoryScheme`, `l:Category`
 - Schemes: `c:ConceptScheme` / `l:VariableScheme` / `l:CodeListScheme` / `l:CategoryScheme` with matching `*SchemeName`
-- Groups: `c:ConceptGroup` / `l:VariableGroup` / `l:CodeListGroup` (member references); first-class lists `/variable-groups`, `/concept-groups`, `/code-list-groups`
+- Groups: `c:ConceptGroup` / `l:VariableGroup` / `l:CodeListGroup` / `d:MeasurementGroup` / `r:OtherMaterialGroup` (member references); first-class lists `/variable-groups`, `/concept-groups`, `/code-list-groups`, `/measurement-groups`, `/other-material-groups`
+- Measurements: `/measurements`, `/measurement-schemes`; StudyUnit / packaging `g:Group` use `r:MeasurementSchemeReference` (not nested MeasurementItemReference)
+- Other materials: `/other-materials`, `/other-material-schemes`; StudyUnit uses `r:RelatedOtherMaterialReference` (JSON `relatedOtherMaterialReference`); ResourcePackage XSD order places OtherMaterialScheme before logical products
 - Study series: `/study-groups` as `g:Group` with `r:StudyUnitReference`
 - Identity: JSON `agencyID` → XML `r:Agency`
 

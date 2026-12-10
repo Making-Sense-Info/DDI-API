@@ -23,8 +23,12 @@ Never replace a reference-only slot with an inline object in DDI XML. That paylo
 | `c:ConceptScheme` | `(Concept \| r:ConceptReference)*` then `(ConceptGroup \| ConceptGroupReference)*` | [ConceptScheme](https://docs.ddialliance.org/DDI-Lifecycle/3.3/xmlschema/schemas/conceptualcomponent_xsd/elements/ConceptScheme.html) |
 | `l:CodeListScheme` | `(CodeList \| r:CodeListReference)*` then `(CodeListGroup \| CodeListGroupReference)*` | [CodeListScheme](https://docs.ddialliance.org/DDI-Lifecycle/3.3/xmlschema/schemas/logicalproduct_xsd/elements/CodeListScheme.html) |
 | `l:CategoryScheme` | `(Category \| r:CategoryReference)*` then `(CategoryGroup \| CategoryGroupReference)*` | [CategoryScheme](https://docs.ddialliance.org/DDI-Lifecycle/3.3/xmlschema/schemas/logicalproduct_xsd/elements/CategoryScheme.html) |
+| `d:MeasurementScheme` | `(MeasurementItem \| r:MeasurementItemReference)*` then `(MeasurementGroup \| MeasurementGroupReference)*` | [MeasurementScheme](https://docs.ddialliance.org/DDI-Lifecycle/3.3/xmlschema/schemas/datacollection_xsd/elements/MeasurementScheme.html) |
+| `r:OtherMaterialScheme` | `(OtherMaterial \| r:OtherMaterialReference)*` then `(OtherMaterialGroup \| OtherMaterialGroupReference)*` | [OtherMaterialScheme](https://docs.ddialliance.org/DDI-Lifecycle/3.3/xmlschema/schemas/reusable_xsd/elements/OtherMaterialScheme.html) |
 
 On `references=children|all`, schemes **may** embed member objects (and nested groups as full group elements). Nested **group members** remain references (see below).
+
+ResourcePackage XSD order places `r:OtherMaterialScheme` **before** logical products.
 
 ### Sibling only — group members (refs only)
 
@@ -34,6 +38,8 @@ On `references=children|all`, schemes **may** embed member objects (and nested g
 | `c:ConceptGroup` | `(r:ConceptReference \| ConceptGroupReference)*` | [ConceptGroup](https://docs.ddialliance.org/DDI-Lifecycle/3.3/xmlschema/schemas/conceptualcomponent_xsd/elements/ConceptGroup.html) |
 | `l:CodeListGroup` | `(r:CodeListReference \| CodeListGroupReference)*` | [CodeListGroup](https://docs.ddialliance.org/DDI-Lifecycle/3.3/xmlschema/schemas/logicalproduct_xsd/elements/CodeListGroup.html) |
 | `l:CategoryGroup` | `(r:CategoryReference \| CategoryGroupReference)*` | [CategoryGroup](https://docs.ddialliance.org/DDI-Lifecycle/3.3/xmlschema/schemas/logicalproduct_xsd/elements/CategoryGroup.html) |
+| `d:MeasurementGroup` | `(r:MeasurementItemReference \| MeasurementGroupReference)*` | [MeasurementGroup](https://docs.ddialliance.org/DDI-Lifecycle/3.3/xmlschema/schemas/datacollection_xsd/elements/MeasurementGroup.html) |
+| `r:OtherMaterialGroup` | `(r:OtherMaterialReference \| OtherMaterialGroupReference)*` | [OtherMaterialGroup](https://docs.ddialliance.org/DDI-Lifecycle/3.3/xmlschema/schemas/reusable_xsd/elements/OtherMaterialGroup.html) |
 
 Example — **illegal** even with `references=children`:
 
@@ -63,6 +69,8 @@ Example — **illegal** even with `references=children`:
 Both embed and reference are schema-valid. **This profile** keeps `r:StudyUnitReference` inside the group and appends `s:StudyUnit` siblings when `references=children|all` (same ResourcePackage pattern as other groups), so clients share one resolution shape.
 
 Packaging `g:Group` may also hold `r:PhysicalInstanceReference` and nested `r:GroupReference` (XSD order: PhysicalInstance* → StudyUnit* → Group*). Those stay references inside the parent; resolved targets are ResourcePackage siblings on `references=children|all`.
+
+MeasurementItems attached to a packaging group or StudyUnit are **not** legal direct children of `g:Group` / `s:StudyUnit`. This profile emits `r:MeasurementSchemeReference` and a synthetic `d:MeasurementScheme` ResourcePackage sibling when those items are listed.
 
 ### Sibling only — typical `*Reference` properties on items
 
@@ -99,7 +107,9 @@ On `references=children|all`:
 | `d:Instrument` | `d:ControlConstructReference` only; CCS is **not** nested in Instrument | Keep refs inside Instrument; emit `d:ControlConstructScheme` as ResourcePackage **sibling**. |
 | `d:QuestionConstruct` | `r:QuestionReference` | Ref-only → Question sibling / JSON `included` on `references=children\|all`. |
 | `d:QuestionItem` | Response domain inline; `r:ConceptReference`; optional profile `r:VariableReference` | Variables / CodeLists via `included` on `references=children\|all` (Question GET or Instrument expansion). |
-| `s:StudyUnit` | `instrumentReference` (profile) | Ref-only; Instruments as siblings when resolved. |
+| `d:MeasurementItem` | Intent / NumericDomain+unit; optional profile `r:VariableReference` | Variables via `included` on `references=children\|all`. |
+| `r:OtherMaterial` | `r:TypeOfMaterial`; `r:ExternalURLReference` (JSON `url` / `externalURLReference`) | Standalone item; scheme embed or StudyUnit related refs. |
+| `s:StudyUnit` | `instrumentReference` (profile); optional `r:MeasurementSchemeReference`; `r:RelatedOtherMaterialReference` | Ref-only; Instruments / MeasurementScheme / OtherMaterials as siblings when resolved. |
 
 Instrument GET: `references=children` → Questions in `included` / XML siblings; `references=all` → also Variables / CodeLists linked from those questions.
 

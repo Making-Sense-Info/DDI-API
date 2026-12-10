@@ -15,6 +15,8 @@ The mock server serves realistic data examples in both French and English, inclu
 - Category Schemes
 - Categories
 - Questions (`/questions` — response domains)
+- Measurements (`/measurements`, `/measurement-schemes`, `/measurement-groups`)
+- Other Materials (`/other-materials`, `/other-material-schemes`, `/other-material-groups`)
 - Instruments (`/instruments` — ControlConstructScheme; `references=children|all`)
 
 XML conversion follows the Making Sense / Mekong `toDOM` profile (see `ddi-rest.yaml` intro and `mocks/ddi-xml-converter.js`).
@@ -104,6 +106,12 @@ All endpoints from the OpenAPI specification are implemented:
 - `GET /ddi/v1/code-list-groups`
 - `GET /ddi/v1/physical-instances`
 - `GET /ddi/v1/datasets`
+- `GET /ddi/v1/measurements`
+- `GET /ddi/v1/measurement-schemes`
+- `GET /ddi/v1/measurement-groups`
+- `GET /ddi/v1/other-materials`
+- `GET /ddi/v1/other-material-schemes`
+- `GET /ddi/v1/other-material-groups`
 
 **Single Resource Endpoints**:
 - `GET /ddi/v1/variables/{variableID}`
@@ -120,6 +128,12 @@ All endpoints from the OpenAPI specification are implemented:
 - `GET /ddi/v1/code-list-groups/{codeListGroupID}`
 - `GET /ddi/v1/physical-instances/{physicalInstanceID}`
 - `GET /ddi/v1/datasets/{datasetID}`
+- `GET /ddi/v1/measurements/{measurementID}`
+- `GET /ddi/v1/measurement-schemes/{measurementSchemeID}`
+- `GET /ddi/v1/measurement-groups/{measurementGroupID}`
+- `GET /ddi/v1/other-materials/{otherMaterialID}`
+- `GET /ddi/v1/other-material-schemes/{otherMaterialSchemeID}`
+- `GET /ddi/v1/other-material-groups/{otherMaterialGroupID}`
 
 **Search endpoints**:
 - `GET /ddi/v1/search/labels` - Search resources by label
@@ -741,7 +755,13 @@ mocks/
 │   ├── concept-groups.json
 │   ├── code-list-groups.json
 │   ├── physical-instances.json
-│   └── datasets.json
+│   ├── datasets.json
+│   ├── measurements.json
+│   ├── measurement-schemes.json
+│   ├── measurement-groups.json
+│   ├── other-materials.json
+│   ├── other-material-schemes.json
+│   └── other-material-groups.json
 ├── ddi-xml-converter.js
 └── server.js
 ```
@@ -789,10 +809,19 @@ All mock data includes bilingual content (French and English) with:
 - `q-comment-001`: TextDomain free text
 - `instr-aq-001`: questionnaire Instrument + CCS (Sequence / QuestionConstruct / IfThenElse / StatementItem)
 
+**Measurements / other materials:**
+- `mi-height-001` / `mi-weight-001`: MeasurementItems
+- `measurementscheme-001` / `measurementgroup-001`
+- `om-codebook-001` / `om-questionnaire-001`: OtherMaterials
+- `othermaterialscheme-001` / `othermaterialgroup-001`
+- StudyUnit `study-001` links materials via `relatedOtherMaterialReference`
+
 ```bash
 curl "http://localhost:4010/ddi/v1/questions"
 curl -H "Accept: application/vnd.ddi.structure+xml;version=3.3" \
   "http://localhost:4010/ddi/v1/instruments/instr-aq-001?agencyID=example.agency&version=1.0.0&references=children"
+curl "http://localhost:4010/ddi/v1/other-materials"
+curl "http://localhost:4010/ddi/v1/other-material-schemes/othermaterialscheme-001?agencyID=example.agency&version=1.0.0&references=children"
 ```
 
 
