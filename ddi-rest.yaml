@@ -52,7 +52,7 @@ info:
     - **Universes**: `/universes`, `/universe-schemes`, `/universe-groups` (`c:Universe` with `c:TypeOfUnit`). StudyUnit, `g:Group`, Variable and item groups link via `r:UniverseReference`; `references=children|all` adds the `c:Universe` siblings. Groups follow `catalog.universe.groups` (off by default).
     - **Other materials**: `/other-materials`, `/other-material-schemes`, `/other-material-groups`. ResourcePackage XSD order places `r:OtherMaterialScheme` before logical products; any versionable item (StudyUnit, Group, Variable, MeasurementItem, QuestionItem, Instrument, item groups) links via `r:RelatedOtherMaterialReference` (JSON `relatedOtherMaterialReference`, array); `references=children|all` returns the targets in `included`.
     - Identity: JSON `agencyID` maps to XML **`r:Agency`** (not `r:AgencyID`). Default Mekong packages often emit URN (+ optional `r:UserID`) only.
-    - **User attribute pairs**: essentially every Identifiable/Versionable can carry `r:UserAttributePair` (JSON `userAttributePair`, array of `attributeKey` / `attributeValue` CodeValue objects — DDI `StandardKeyValuePairType`). Same scope as `relatedOtherMaterialReference`. Pairs are inline on the object (no `/user-attribute-pairs` collection).
+    - **User attribute pairs**: essentially every Identifiable/Versionable can carry `r:UserAttributePair` (JSON `userAttributePair`, array of `attributeKey` / `attributeValue` CodeValue objects — DDI `StandardKeyValuePairType`). Broader than `relatedOtherMaterialReference` (also Concept / Code / Category / schemes / PhysicalInstance / DataSet, …). Pairs are inline on the object (no `/user-attribute-pairs` collection).
 
     ## Resolving `references` (DDI 3.3 content models)
 
@@ -3085,7 +3085,7 @@ components:
             User-defined attribute pairs (`r:UserAttributePair`, 0..n) — DDI
             `StandardKeyValuePairType` with `attributeKey` / `attributeValue`
             (CodeValue). Available on essentially every Identifiable/Versionable
-            (same scope as `relatedOtherMaterialReference`). Inline on the object;
+            (broader than `relatedOtherMaterialReference`: also Concept, Code, Category, schemes, PhysicalInstance, DataSet, …). Inline on the object;
             there is no separate collection endpoint.
         agencyID:
           type: string
@@ -3287,7 +3287,7 @@ components:
             User-defined attribute pairs (`r:UserAttributePair`, 0..n) — DDI
             `StandardKeyValuePairType` with `attributeKey` / `attributeValue`
             (CodeValue). Available on essentially every Identifiable/Versionable
-            (same scope as `relatedOtherMaterialReference`). Inline on the object;
+            (broader than `relatedOtherMaterialReference`: also Concept, Code, Category, schemes, PhysicalInstance, DataSet, …). Inline on the object;
             there is no separate collection endpoint.
         agencyID:
           type: string
@@ -3433,7 +3433,7 @@ components:
             User-defined attribute pairs (`r:UserAttributePair`, 0..n) — DDI
             `StandardKeyValuePairType` with `attributeKey` / `attributeValue`
             (CodeValue). Available on essentially every Identifiable/Versionable
-            (same scope as `relatedOtherMaterialReference`). Inline on the object;
+            (broader than `relatedOtherMaterialReference`: also Concept, Code, Category, schemes, PhysicalInstance, DataSet, …). Inline on the object;
             there is no separate collection endpoint.
         agencyID:
           type: string
@@ -3555,7 +3555,7 @@ components:
             User-defined attribute pairs (`r:UserAttributePair`, 0..n) — DDI
             `StandardKeyValuePairType` with `attributeKey` / `attributeValue`
             (CodeValue). Available on essentially every Identifiable/Versionable
-            (same scope as `relatedOtherMaterialReference`). Inline on the object;
+            (broader than `relatedOtherMaterialReference`: also Concept, Code, Category, schemes, PhysicalInstance, DataSet, …). Inline on the object;
             there is no separate collection endpoint.
         agencyID:
           type: string
@@ -3750,9 +3750,12 @@ components:
       example:
         attributeKey:
           value: "healthdcatap:hdab"
+          controlledVocabularyID: "UserAttributeKey"
+          controlledVocabularyName: "User attribute key"
+          controlledVocabularyAgencyName: "fr.makingsense.bassac"
+          controlledVocabularyVersionID: "1.0.0"
         attributeValue:
           value: "Agence du Numérique en Santé"
-          controlledVocabularyAgencyName: "fr"
 
     Reference:
       type: object
@@ -3846,7 +3849,7 @@ components:
             User-defined attribute pairs (`r:UserAttributePair`, 0..n) — DDI
             `StandardKeyValuePairType` with `attributeKey` / `attributeValue`
             (CodeValue). Available on essentially every Identifiable/Versionable
-            (same scope as `relatedOtherMaterialReference`). Inline on the object;
+            (broader than `relatedOtherMaterialReference`: also Concept, Code, Category, schemes, PhysicalInstance, DataSet, …). Inline on the object;
             there is no separate collection endpoint.
         name:
           type: array
@@ -3867,6 +3870,13 @@ components:
           items:
             $ref: "#/components/schemas/Reference"
           description: Member concepts as `r:ConceptReference`
+        universeReference:
+          type: array
+          items:
+            $ref: "#/components/schemas/Reference"
+          xml:
+            name: r:UniverseReference
+          description: Universes (`r:UniverseReference`, 0..n).
         relatedOtherMaterialReference:
           type: array
           items:
@@ -3938,8 +3948,15 @@ components:
             User-defined attribute pairs (`r:UserAttributePair`, 0..n) — DDI
             `StandardKeyValuePairType` with `attributeKey` / `attributeValue`
             (CodeValue). Available on essentially every Identifiable/Versionable
-            (same scope as `relatedOtherMaterialReference`). Inline on the object;
+            (broader than `relatedOtherMaterialReference`: also Concept, Code, Category, schemes, PhysicalInstance, DataSet, …). Inline on the object;
             there is no separate collection endpoint.
+        universeReference:
+          type: array
+          items:
+            $ref: "#/components/schemas/Reference"
+          xml:
+            name: r:UniverseReference
+          description: Universes (`r:UniverseReference`, 0..n).
         relatedOtherMaterialReference:
           type: array
           items:
@@ -4042,7 +4059,7 @@ components:
             User-defined attribute pairs (`r:UserAttributePair`, 0..n) — DDI
             `StandardKeyValuePairType` with `attributeKey` / `attributeValue`
             (CodeValue). Available on essentially every Identifiable/Versionable
-            (same scope as `relatedOtherMaterialReference`). Inline on the object;
+            (broader than `relatedOtherMaterialReference`: also Concept, Code, Category, schemes, PhysicalInstance, DataSet, …). Inline on the object;
             there is no separate collection endpoint.
         relatedOtherMaterialReference:
           type: array
@@ -4104,7 +4121,7 @@ components:
             User-defined attribute pairs (`r:UserAttributePair`, 0..n) — DDI
             `StandardKeyValuePairType` with `attributeKey` / `attributeValue`
             (CodeValue). Available on essentially every Identifiable/Versionable
-            (same scope as `relatedOtherMaterialReference`). Inline on the object;
+            (broader than `relatedOtherMaterialReference`: also Concept, Code, Category, schemes, PhysicalInstance, DataSet, …). Inline on the object;
             there is no separate collection endpoint.
         typeOfVariableGroup:
           type: string
@@ -4202,7 +4219,7 @@ components:
             User-defined attribute pairs (`r:UserAttributePair`, 0..n) — DDI
             `StandardKeyValuePairType` with `attributeKey` / `attributeValue`
             (CodeValue). Available on essentially every Identifiable/Versionable
-            (same scope as `relatedOtherMaterialReference`). Inline on the object;
+            (broader than `relatedOtherMaterialReference`: also Concept, Code, Category, schemes, PhysicalInstance, DataSet, …). Inline on the object;
             there is no separate collection endpoint.
         agencyID:
           type: string
@@ -4322,7 +4339,7 @@ components:
             User-defined attribute pairs (`r:UserAttributePair`, 0..n) — DDI
             `StandardKeyValuePairType` with `attributeKey` / `attributeValue`
             (CodeValue). Available on essentially every Identifiable/Versionable
-            (same scope as `relatedOtherMaterialReference`). Inline on the object;
+            (broader than `relatedOtherMaterialReference`: also Concept, Code, Category, schemes, PhysicalInstance, DataSet, …). Inline on the object;
             there is no separate collection endpoint.
         agencyID:
           type: string
@@ -4484,7 +4501,7 @@ components:
             User-defined attribute pairs (`r:UserAttributePair`, 0..n) — DDI
             `StandardKeyValuePairType` with `attributeKey` / `attributeValue`
             (CodeValue). Available on essentially every Identifiable/Versionable
-            (same scope as `relatedOtherMaterialReference`). Inline on the object;
+            (broader than `relatedOtherMaterialReference`: also Concept, Code, Category, schemes, PhysicalInstance, DataSet, …). Inline on the object;
             there is no separate collection endpoint.
         agencyID:
           type: string
@@ -4604,7 +4621,7 @@ components:
             User-defined attribute pairs (`r:UserAttributePair`, 0..n) — DDI
             `StandardKeyValuePairType` with `attributeKey` / `attributeValue`
             (CodeValue). Available on essentially every Identifiable/Versionable
-            (same scope as `relatedOtherMaterialReference`). Inline on the object;
+            (broader than `relatedOtherMaterialReference`: also Concept, Code, Category, schemes, PhysicalInstance, DataSet, …). Inline on the object;
             there is no separate collection endpoint.
         label:
           type: array
@@ -4694,7 +4711,7 @@ components:
             User-defined attribute pairs (`r:UserAttributePair`, 0..n) — DDI
             `StandardKeyValuePairType` with `attributeKey` / `attributeValue`
             (CodeValue). Available on essentially every Identifiable/Versionable
-            (same scope as `relatedOtherMaterialReference`). Inline on the object;
+            (broader than `relatedOtherMaterialReference`: also Concept, Code, Category, schemes, PhysicalInstance, DataSet, …). Inline on the object;
             there is no separate collection endpoint.
         label:
           type: array
@@ -5182,7 +5199,7 @@ components:
             User-defined attribute pairs (`r:UserAttributePair`, 0..n) — DDI
             `StandardKeyValuePairType` with `attributeKey` / `attributeValue`
             (CodeValue). Available on essentially every Identifiable/Versionable
-            (same scope as `relatedOtherMaterialReference`). Inline on the object;
+            (broader than `relatedOtherMaterialReference`: also Concept, Code, Category, schemes, PhysicalInstance, DataSet, …). Inline on the object;
             there is no separate collection endpoint.
         relatedOtherMaterialReference:
           type: array
@@ -5283,7 +5300,7 @@ components:
             User-defined attribute pairs (`r:UserAttributePair`, 0..n) — DDI
             `StandardKeyValuePairType` with `attributeKey` / `attributeValue`
             (CodeValue). Available on essentially every Identifiable/Versionable
-            (same scope as `relatedOtherMaterialReference`). Inline on the object;
+            (broader than `relatedOtherMaterialReference`: also Concept, Code, Category, schemes, PhysicalInstance, DataSet, …). Inline on the object;
             there is no separate collection endpoint.
         label:
           type: array
@@ -5395,7 +5412,7 @@ components:
             User-defined attribute pairs (`r:UserAttributePair`, 0..n) — DDI
             `StandardKeyValuePairType` with `attributeKey` / `attributeValue`
             (CodeValue). Available on essentially every Identifiable/Versionable
-            (same scope as `relatedOtherMaterialReference`). Inline on the object;
+            (broader than `relatedOtherMaterialReference`: also Concept, Code, Category, schemes, PhysicalInstance, DataSet, …). Inline on the object;
             there is no separate collection endpoint.
         name:
           type: array
@@ -5498,7 +5515,7 @@ components:
             User-defined attribute pairs (`r:UserAttributePair`, 0..n) — DDI
             `StandardKeyValuePairType` with `attributeKey` / `attributeValue`
             (CodeValue). Available on essentially every Identifiable/Versionable
-            (same scope as `relatedOtherMaterialReference`). Inline on the object;
+            (broader than `relatedOtherMaterialReference`: also Concept, Code, Category, schemes, PhysicalInstance, DataSet, …). Inline on the object;
             there is no separate collection endpoint.
         typeOfObject:
           type: string
@@ -5560,7 +5577,7 @@ components:
             User-defined attribute pairs (`r:UserAttributePair`, 0..n) — DDI
             `StandardKeyValuePairType` with `attributeKey` / `attributeValue`
             (CodeValue). Available on essentially every Identifiable/Versionable
-            (same scope as `relatedOtherMaterialReference`). Inline on the object;
+            (broader than `relatedOtherMaterialReference`: also Concept, Code, Category, schemes, PhysicalInstance, DataSet, …). Inline on the object;
             there is no separate collection endpoint.
         typeOfObject:
           type: string
@@ -5607,7 +5624,7 @@ components:
             User-defined attribute pairs (`r:UserAttributePair`, 0..n) — DDI
             `StandardKeyValuePairType` with `attributeKey` / `attributeValue`
             (CodeValue). Available on essentially every Identifiable/Versionable
-            (same scope as `relatedOtherMaterialReference`). Inline on the object;
+            (broader than `relatedOtherMaterialReference`: also Concept, Code, Category, schemes, PhysicalInstance, DataSet, …). Inline on the object;
             there is no separate collection endpoint.
         typeOfObject:
           type: string
@@ -5654,7 +5671,7 @@ components:
             User-defined attribute pairs (`r:UserAttributePair`, 0..n) — DDI
             `StandardKeyValuePairType` with `attributeKey` / `attributeValue`
             (CodeValue). Available on essentially every Identifiable/Versionable
-            (same scope as `relatedOtherMaterialReference`). Inline on the object;
+            (broader than `relatedOtherMaterialReference`: also Concept, Code, Category, schemes, PhysicalInstance, DataSet, …). Inline on the object;
             there is no separate collection endpoint.
         typeOfObject:
           type: string
@@ -5705,7 +5722,7 @@ components:
             User-defined attribute pairs (`r:UserAttributePair`, 0..n) — DDI
             `StandardKeyValuePairType` with `attributeKey` / `attributeValue`
             (CodeValue). Available on essentially every Identifiable/Versionable
-            (same scope as `relatedOtherMaterialReference`). Inline on the object;
+            (broader than `relatedOtherMaterialReference`: also Concept, Code, Category, schemes, PhysicalInstance, DataSet, …). Inline on the object;
             there is no separate collection endpoint.
         typeOfObject:
           type: string
@@ -5753,7 +5770,7 @@ components:
             User-defined attribute pairs (`r:UserAttributePair`, 0..n) — DDI
             `StandardKeyValuePairType` with `attributeKey` / `attributeValue`
             (CodeValue). Available on essentially every Identifiable/Versionable
-            (same scope as `relatedOtherMaterialReference`). Inline on the object;
+            (broader than `relatedOtherMaterialReference`: also Concept, Code, Category, schemes, PhysicalInstance, DataSet, …). Inline on the object;
             there is no separate collection endpoint.
         typeOfObject:
           type: string
@@ -5836,7 +5853,7 @@ components:
             User-defined attribute pairs (`r:UserAttributePair`, 0..n) — DDI
             `StandardKeyValuePairType` with `attributeKey` / `attributeValue`
             (CodeValue). Available on essentially every Identifiable/Versionable
-            (same scope as `relatedOtherMaterialReference`). Inline on the object;
+            (broader than `relatedOtherMaterialReference`: also Concept, Code, Category, schemes, PhysicalInstance, DataSet, …). Inline on the object;
             there is no separate collection endpoint.
         relatedOtherMaterialReference:
           type: array
@@ -5878,7 +5895,7 @@ components:
             User-defined attribute pairs (`r:UserAttributePair`, 0..n) — DDI
             `StandardKeyValuePairType` with `attributeKey` / `attributeValue`
             (CodeValue). Available on essentially every Identifiable/Versionable
-            (same scope as `relatedOtherMaterialReference`). Inline on the object;
+            (broader than `relatedOtherMaterialReference`: also Concept, Code, Category, schemes, PhysicalInstance, DataSet, …). Inline on the object;
             there is no separate collection endpoint.
         typeOfObject:
           type: string
@@ -5946,8 +5963,15 @@ components:
             User-defined attribute pairs (`r:UserAttributePair`, 0..n) — DDI
             `StandardKeyValuePairType` with `attributeKey` / `attributeValue`
             (CodeValue). Available on essentially every Identifiable/Versionable
-            (same scope as `relatedOtherMaterialReference`). Inline on the object;
+            (broader than `relatedOtherMaterialReference`: also Concept, Code, Category, schemes, PhysicalInstance, DataSet, …). Inline on the object;
             there is no separate collection endpoint.
+        universeReference:
+          type: array
+          items:
+            $ref: "#/components/schemas/Reference"
+          xml:
+            name: r:UniverseReference
+          description: Universes (`r:UniverseReference`, 0..n).
         relatedOtherMaterialReference:
           type: array
           items:
@@ -6028,7 +6052,7 @@ components:
             User-defined attribute pairs (`r:UserAttributePair`, 0..n) — DDI
             `StandardKeyValuePairType` with `attributeKey` / `attributeValue`
             (CodeValue). Available on essentially every Identifiable/Versionable
-            (same scope as `relatedOtherMaterialReference`). Inline on the object;
+            (broader than `relatedOtherMaterialReference`: also Concept, Code, Category, schemes, PhysicalInstance, DataSet, …). Inline on the object;
             there is no separate collection endpoint.
         relatedOtherMaterialReference:
           type: array
@@ -6121,7 +6145,7 @@ components:
             User-defined attribute pairs (`r:UserAttributePair`, 0..n) — DDI
             `StandardKeyValuePairType` with `attributeKey` / `attributeValue`
             (CodeValue). Available on essentially every Identifiable/Versionable
-            (same scope as `relatedOtherMaterialReference`). Inline on the object;
+            (broader than `relatedOtherMaterialReference`: also Concept, Code, Category, schemes, PhysicalInstance, DataSet, …). Inline on the object;
             there is no separate collection endpoint.
         relatedOtherMaterialReference:
           type: array
@@ -6161,7 +6185,7 @@ components:
             User-defined attribute pairs (`r:UserAttributePair`, 0..n) — DDI
             `StandardKeyValuePairType` with `attributeKey` / `attributeValue`
             (CodeValue). Available on essentially every Identifiable/Versionable
-            (same scope as `relatedOtherMaterialReference`). Inline on the object;
+            (broader than `relatedOtherMaterialReference`: also Concept, Code, Category, schemes, PhysicalInstance, DataSet, …). Inline on the object;
             there is no separate collection endpoint.
         typeOfObject:
           type: string
@@ -6196,7 +6220,7 @@ components:
             User-defined attribute pairs (`r:UserAttributePair`, 0..n) — DDI
             `StandardKeyValuePairType` with `attributeKey` / `attributeValue`
             (CodeValue). Available on essentially every Identifiable/Versionable
-            (same scope as `relatedOtherMaterialReference`). Inline on the object;
+            (broader than `relatedOtherMaterialReference`: also Concept, Code, Category, schemes, PhysicalInstance, DataSet, …). Inline on the object;
             there is no separate collection endpoint.
         typeOfObject:
           type: string
