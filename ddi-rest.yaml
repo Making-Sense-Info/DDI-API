@@ -9,7 +9,7 @@ info:
 
     **Target scope (future versions of this API):** support **DDI Codebook** (DDI-C), **DDI Lifecycle** (DDI-L), and **DDI Cross Domain Integration** (DDI-CDI), with explicit product and DDI version selection (e.g. via path prefix or content negotiation). This v1 contract does not yet expose that dimension.
 
-    This API provides access to DDI-L structure resources including study units, physical instances, datasets, variables, concepts, schemes, questions, and instruments (questionnaires / control constructs).
+    This API provides access to DDI-L structure resources including study units, physical instances, datasets, variables, concepts, schemes, questions, measurements, other materials, and instruments (questionnaires / control constructs).
 
     ## Aggregated catalog vs single item
 
@@ -48,7 +48,8 @@ info:
     - **Category** / **CategoryScheme**: `l:Category`, `l:CategoryScheme` (+ `l:CategorySchemeName` when named).
     - **Schemes**: `c:ConceptScheme` / `l:VariableScheme` / `l:CodeListScheme` / `l:CategoryScheme` with matching `*SchemeName`. Member arrays are Identifiers in JSON (`references=none`); when resolved or converted from full objects, Mekong embeds full children. Identifier-only XML uses a URN stub of the child type.
     - **Groups** (inside schemes, Mekong): `c:ConceptGroup` with `r:ConceptReference` members; `l:VariableGroup` with `l:TypeOfVariableGroup`, optional `r:ConceptReference`, and `r:VariableReference` members.
-    - **First-class group lists**: `GET /variable-groups`, `/concept-groups`, `/code-list-groups`, and `GET /study-groups` (`g:Group` with `r:StudyUnitReference` members for study series). Same pagination and `references` behaviour as other list endpoints.
+    - **First-class group lists**: `GET /variable-groups`, `/concept-groups`, `/code-list-groups`, `/measurement-groups`, `/other-material-groups`, and `GET /study-groups` (`g:Group` with `r:StudyUnitReference` members for study series; optional `r:MeasurementSchemeReference` when the packaging group lists MeasurementItems). Same pagination and `references` behaviour as other list endpoints.
+    - **Other materials**: `/other-materials`, `/other-material-schemes`, `/other-material-groups`. ResourcePackage XSD order places `r:OtherMaterialScheme` before logical products; StudyUnit links via `r:RelatedOtherMaterialReference` (JSON `relatedOtherMaterialReference`).
     - Identity: JSON `agencyID` maps to XML **`r:Agency`** (not `r:AgencyID`). Default Mekong packages often emit URN (+ optional `r:UserID`) only.
 
     ## Resolving `references` (DDI 3.3 content models)
@@ -116,6 +117,21 @@ tags:
     description: Physical instances (data files).
   - name: Questions
     description: Survey questions (QuestionItem / QuestionGrid) with response domains.
+  - name: Measurements
+    description: Measurement items (MeasurementItem) with optional VariableReference; MeasurementScheme / MeasurementGroup.
+  - name: Measurement Schemes
+    description: Measurement scheme collections.
+  - name: Measurement Groups
+    description: Measurement groups (member references).
+  - name: Other Materials
+    description: |
+      Other materials (`r:OtherMaterial`) — external docs, codebooks, questionnaires as files, etc.
+      StudyUnit uses `r:RelatedOtherMaterialReference`. ResourcePackage XSD order places
+      `r:OtherMaterialScheme` before logical products.
+  - name: Other Material Schemes
+    description: Other material scheme collections (`r:OtherMaterialScheme`).
+  - name: Other Material Groups
+    description: Other material groups (member references).
   - name: Instruments
     description: Collection instruments (questionnaires) with ControlConstructScheme.
   - name: Datasets
@@ -669,6 +685,9 @@ paths:
         Children follow DDI-L 3.3 `g:Group` content order: `r:PhysicalInstanceReference*`,
         `r:StudyUnitReference*`, `r:GroupReference*` (nested groups). Optional `g:TypeOfGroup`
         (local CV codes such as Catalog, Dataset, EntryPoint, ByYear, ByDomain, ByObjectType).
+        MeasurementItems attached to a packaging group are **not** nested as
+        `MeasurementItemReference`; emit `r:MeasurementSchemeReference` (+ synthetic
+        `d:MeasurementScheme` sibling when `references=children|all`).
 
         Results are always paginated (`offset` / `limit`; see **Pagination**).
       parameters:
@@ -911,6 +930,243 @@ paths:
         <<: *common_responses
         "200":
           $ref: "#/components/responses/200-question"
+
+  /measurements:
+    get:
+      summary: "Get measurements"
+      tags:
+        - Measurements
+      description: |
+        Retrieve measurement items (`d:MeasurementItem`).
+
+        Making Sense profile may include `MeasurementItemIntent`, `NumericDomain` /
+        `MeasurementUnit`, and optional `variableReference` (profile extension).
+
+        Results are always paginated (`offset` / `limit`; see **Pagination**).
+      parameters:
+        - $ref: "#/components/parameters/urn"
+        - $ref: "#/components/parameters/agencyID"
+        - $ref: "#/components/parameters/resourceID"
+        - $ref: "#/components/parameters/version"
+        - $ref: "#/components/parameters/measurementID"
+        - $ref: "#/components/parameters/references"
+        - $ref: "#/components/parameters/offset"
+        - $ref: "#/components/parameters/limit"
+      responses:
+        <<: *common_responses
+        "200":
+          $ref: "#/components/responses/200-measurements"
+
+  /measurements/{measurementID}:
+    get:
+      summary: "Get measurement by ID"
+      tags:
+        - Measurements
+      description: |
+        Retrieve a specific measurement item. Path may be a URN or a plain ID
+        (plain ID requires `agencyID` and `version`).
+      parameters:
+        - $ref: "#/components/parameters/measurementID-path"
+        - $ref: "#/components/parameters/agencyID"
+        - $ref: "#/components/parameters/version"
+        - $ref: "#/components/parameters/references"
+      responses:
+        <<: *common_responses
+        "200":
+          $ref: "#/components/responses/200-measurement"
+
+  /measurement-schemes:
+    get:
+      summary: "Get measurement schemes"
+      tags:
+        - Measurement Schemes
+      description: |
+        Retrieve `d:MeasurementScheme` collections. `references=children|all` may embed
+        MeasurementItem members in place (scheme embed rule).
+      parameters:
+        - $ref: "#/components/parameters/urn"
+        - $ref: "#/components/parameters/agencyID"
+        - $ref: "#/components/parameters/resourceID"
+        - $ref: "#/components/parameters/version"
+        - $ref: "#/components/parameters/references"
+        - $ref: "#/components/parameters/offset"
+        - $ref: "#/components/parameters/limit"
+      responses:
+        <<: *common_responses
+        "200":
+          $ref: "#/components/responses/200-measurement-schemes"
+
+  /measurement-schemes/{measurementSchemeID}:
+    get:
+      summary: "Get measurement scheme by ID"
+      tags:
+        - Measurement Schemes
+      parameters:
+        - $ref: "#/components/parameters/measurementSchemeID-path"
+        - $ref: "#/components/parameters/agencyID"
+        - $ref: "#/components/parameters/version"
+        - $ref: "#/components/parameters/references"
+      responses:
+        <<: *common_responses
+        "200":
+          $ref: "#/components/responses/200-measurement-scheme"
+
+  /measurement-groups:
+    get:
+      summary: "Get measurement groups"
+      tags:
+        - Measurement Groups
+      description: |
+        Retrieve `d:MeasurementGroup` resources. Members are reference-only
+        (`r:MeasurementItemReference`); resolved items are ResourcePackage siblings /
+        JSON `included` on `references=children|all`.
+      parameters:
+        - $ref: "#/components/parameters/urn"
+        - $ref: "#/components/parameters/agencyID"
+        - $ref: "#/components/parameters/resourceID"
+        - $ref: "#/components/parameters/version"
+        - $ref: "#/components/parameters/references"
+        - $ref: "#/components/parameters/offset"
+        - $ref: "#/components/parameters/limit"
+      responses:
+        <<: *common_responses
+        "200":
+          $ref: "#/components/responses/200-measurement-groups"
+
+  /measurement-groups/{measurementGroupID}:
+    get:
+      summary: "Get measurement group by ID"
+      tags:
+        - Measurement Groups
+      parameters:
+        - $ref: "#/components/parameters/measurementGroupID-path"
+        - $ref: "#/components/parameters/agencyID"
+        - $ref: "#/components/parameters/version"
+        - $ref: "#/components/parameters/references"
+      responses:
+        <<: *common_responses
+        "200":
+          $ref: "#/components/responses/200-measurement-group"
+
+  /other-materials:
+    get:
+      summary: "Get other materials"
+      tags:
+        - Other Materials
+      description: |
+        Retrieve other materials (`r:OtherMaterial`).
+
+        Typical fields: `typeOfMaterial`, `url` / `externalURLReference`, name, label, description.
+        StudyUnit attaches materials via `relatedOtherMaterialReference`
+        (`r:RelatedOtherMaterialReference`). In a ResourcePackage, `r:OtherMaterialScheme`
+        appears before logical products in XSD order.
+
+        Results are always paginated (`offset` / `limit`; see **Pagination**).
+      parameters:
+        - $ref: "#/components/parameters/urn"
+        - $ref: "#/components/parameters/agencyID"
+        - $ref: "#/components/parameters/resourceID"
+        - $ref: "#/components/parameters/version"
+        - $ref: "#/components/parameters/otherMaterialID"
+        - $ref: "#/components/parameters/references"
+        - $ref: "#/components/parameters/offset"
+        - $ref: "#/components/parameters/limit"
+      responses:
+        <<: *common_responses
+        "200":
+          $ref: "#/components/responses/200-other-materials"
+
+  /other-materials/{otherMaterialID}:
+    get:
+      summary: "Get other material by ID"
+      tags:
+        - Other Materials
+      description: |
+        Retrieve a specific other material. Path may be a URN or a plain ID
+        (plain ID requires `agencyID` and `version`).
+      parameters:
+        - $ref: "#/components/parameters/otherMaterialID-path"
+        - $ref: "#/components/parameters/agencyID"
+        - $ref: "#/components/parameters/version"
+        - $ref: "#/components/parameters/references"
+      responses:
+        <<: *common_responses
+        "200":
+          $ref: "#/components/responses/200-other-material"
+
+  /other-material-schemes:
+    get:
+      summary: "Get other material schemes"
+      tags:
+        - Other Material Schemes
+      description: |
+        Retrieve `r:OtherMaterialScheme` collections. `references=children|all` may embed
+        OtherMaterial members in place (scheme embed rule). ResourcePackage XSD order
+        places OtherMaterialScheme before logical products.
+      parameters:
+        - $ref: "#/components/parameters/urn"
+        - $ref: "#/components/parameters/agencyID"
+        - $ref: "#/components/parameters/resourceID"
+        - $ref: "#/components/parameters/version"
+        - $ref: "#/components/parameters/references"
+        - $ref: "#/components/parameters/offset"
+        - $ref: "#/components/parameters/limit"
+      responses:
+        <<: *common_responses
+        "200":
+          $ref: "#/components/responses/200-other-material-schemes"
+
+  /other-material-schemes/{otherMaterialSchemeID}:
+    get:
+      summary: "Get other material scheme by ID"
+      tags:
+        - Other Material Schemes
+      parameters:
+        - $ref: "#/components/parameters/otherMaterialSchemeID-path"
+        - $ref: "#/components/parameters/agencyID"
+        - $ref: "#/components/parameters/version"
+        - $ref: "#/components/parameters/references"
+      responses:
+        <<: *common_responses
+        "200":
+          $ref: "#/components/responses/200-other-material-scheme"
+
+  /other-material-groups:
+    get:
+      summary: "Get other material groups"
+      tags:
+        - Other Material Groups
+      description: |
+        Retrieve `r:OtherMaterialGroup` resources. Members are reference-only
+        (`r:OtherMaterialReference`); resolved items are ResourcePackage siblings /
+        JSON `included` on `references=children|all`.
+      parameters:
+        - $ref: "#/components/parameters/urn"
+        - $ref: "#/components/parameters/agencyID"
+        - $ref: "#/components/parameters/resourceID"
+        - $ref: "#/components/parameters/version"
+        - $ref: "#/components/parameters/references"
+        - $ref: "#/components/parameters/offset"
+        - $ref: "#/components/parameters/limit"
+      responses:
+        <<: *common_responses
+        "200":
+          $ref: "#/components/responses/200-other-material-groups"
+
+  /other-material-groups/{otherMaterialGroupID}:
+    get:
+      summary: "Get other material group by ID"
+      tags:
+        - Other Material Groups
+      parameters:
+        - $ref: "#/components/parameters/otherMaterialGroupID-path"
+        - $ref: "#/components/parameters/agencyID"
+        - $ref: "#/components/parameters/version"
+        - $ref: "#/components/parameters/references"
+      responses:
+        <<: *common_responses
+        "200":
+          $ref: "#/components/responses/200-other-material-group"
 
   /instruments:
     get:
@@ -1625,6 +1881,96 @@ components:
         examples:
           - "urn:ddi:example.agency:q-age-001:1.0.0"
           - "q-age-001"
+    measurementID:
+      in: query
+      name: measurementID
+      description: Filter by measurement ID (URN or plain ID with agencyID/version).
+      required: false
+      schema:
+        type: array
+        items:
+          type: string
+          pattern: "^urn:ddi:.+:.+:.+$|^[^:]+$"
+      style: form
+      explode: false
+    measurementID-path:
+      in: path
+      name: measurementID
+      description: Measurement id — URN or plain ID (plain ID requires agencyID and version).
+      required: true
+      schema:
+        type: string
+        pattern: "^urn:ddi:.+:.+:.+$|^[^:]+$"
+        examples:
+          - "urn:ddi:example.agency:mi-height-001:1.0.0"
+          - "mi-height-001"
+    measurementSchemeID-path:
+      in: path
+      name: measurementSchemeID
+      description: MeasurementScheme id — URN or plain ID (plain ID requires agencyID and version).
+      required: true
+      schema:
+        type: string
+        pattern: "^urn:ddi:.+:.+:.+$|^[^:]+$"
+        examples:
+          - "urn:ddi:example.agency:measurementscheme-001:1.0.0"
+          - "measurementscheme-001"
+    measurementGroupID-path:
+      in: path
+      name: measurementGroupID
+      description: MeasurementGroup id — URN or plain ID (plain ID requires agencyID and version).
+      required: true
+      schema:
+        type: string
+        pattern: "^urn:ddi:.+:.+:.+$|^[^:]+$"
+        examples:
+          - "urn:ddi:example.agency:measurementgroup-001:1.0.0"
+          - "measurementgroup-001"
+    otherMaterialID:
+      in: query
+      name: otherMaterialID
+      description: Filter by other material ID (URN or plain ID with agencyID/version).
+      required: false
+      schema:
+        type: array
+        items:
+          type: string
+          pattern: "^urn:ddi:.+:.+:.+$|^[^:]+$"
+      style: form
+      explode: false
+    otherMaterialID-path:
+      in: path
+      name: otherMaterialID
+      description: OtherMaterial id — URN or plain ID (plain ID requires agencyID and version).
+      required: true
+      schema:
+        type: string
+        pattern: "^urn:ddi:.+:.+:.+$|^[^:]+$"
+        examples:
+          - "urn:ddi:example.agency:om-codebook-001:1.0.0"
+          - "om-codebook-001"
+    otherMaterialSchemeID-path:
+      in: path
+      name: otherMaterialSchemeID
+      description: OtherMaterialScheme id — URN or plain ID (plain ID requires agencyID and version).
+      required: true
+      schema:
+        type: string
+        pattern: "^urn:ddi:.+:.+:.+$|^[^:]+$"
+        examples:
+          - "urn:ddi:example.agency:othermaterialscheme-001:1.0.0"
+          - "othermaterialscheme-001"
+    otherMaterialGroupID-path:
+      in: path
+      name: otherMaterialGroupID
+      description: OtherMaterialGroup id — URN or plain ID (plain ID requires agencyID and version).
+      required: true
+      schema:
+        type: string
+        pattern: "^urn:ddi:.+:.+:.+$|^[^:]+$"
+        examples:
+          - "urn:ddi:example.agency:othermaterialgroup-001:1.0.0"
+          - "othermaterialgroup-001"
     instrumentID:
       in: query
       name: instrumentID
@@ -2329,6 +2675,102 @@ components:
         application/vnd.ddi.structure+json;version=3.3:
           schema:
             $ref: "#/components/schemas/Question"
+    "200-measurements":
+      description: OK - List of measurements
+      headers:
+        <<: *pagination_headers
+      content:
+        application/vnd.ddi.structure+json;version=3.3:
+          schema:
+            type: array
+            items:
+              $ref: "#/components/schemas/Measurement"
+    "200-measurement":
+      description: OK - Single measurement
+      content:
+        application/vnd.ddi.structure+json;version=3.3:
+          schema:
+            $ref: "#/components/schemas/Measurement"
+    "200-measurement-schemes":
+      description: OK - List of measurement schemes
+      headers:
+        <<: *pagination_headers
+      content:
+        application/vnd.ddi.structure+json;version=3.3:
+          schema:
+            type: array
+            items:
+              $ref: "#/components/schemas/MeasurementScheme"
+    "200-measurement-scheme":
+      description: OK - Single measurement scheme
+      content:
+        application/vnd.ddi.structure+json;version=3.3:
+          schema:
+            $ref: "#/components/schemas/MeasurementScheme"
+    "200-measurement-groups":
+      description: OK - List of measurement groups
+      headers:
+        <<: *pagination_headers
+      content:
+        application/vnd.ddi.structure+json;version=3.3:
+          schema:
+            type: array
+            items:
+              $ref: "#/components/schemas/MeasurementGroup"
+    "200-measurement-group":
+      description: OK - Single measurement group
+      content:
+        application/vnd.ddi.structure+json;version=3.3:
+          schema:
+            $ref: "#/components/schemas/MeasurementGroup"
+    "200-other-materials":
+      description: OK - List of other materials
+      headers:
+        <<: *pagination_headers
+      content:
+        application/vnd.ddi.structure+json;version=3.3:
+          schema:
+            type: array
+            items:
+              $ref: "#/components/schemas/OtherMaterial"
+    "200-other-material":
+      description: OK - Single other material
+      content:
+        application/vnd.ddi.structure+json;version=3.3:
+          schema:
+            $ref: "#/components/schemas/OtherMaterial"
+    "200-other-material-schemes":
+      description: OK - List of other material schemes
+      headers:
+        <<: *pagination_headers
+      content:
+        application/vnd.ddi.structure+json;version=3.3:
+          schema:
+            type: array
+            items:
+              $ref: "#/components/schemas/OtherMaterialScheme"
+    "200-other-material-scheme":
+      description: OK - Single other material scheme
+      content:
+        application/vnd.ddi.structure+json;version=3.3:
+          schema:
+            $ref: "#/components/schemas/OtherMaterialScheme"
+    "200-other-material-groups":
+      description: OK - List of other material groups
+      headers:
+        <<: *pagination_headers
+      content:
+        application/vnd.ddi.structure+json;version=3.3:
+          schema:
+            type: array
+            items:
+              $ref: "#/components/schemas/OtherMaterialGroup"
+    "200-other-material-group":
+      description: OK - Single other material group
+      content:
+        application/vnd.ddi.structure+json;version=3.3:
+          schema:
+            $ref: "#/components/schemas/OtherMaterialGroup"
     "200-instruments":
       description: OK - List of instruments
       headers:
@@ -4110,6 +4552,23 @@ components:
           items:
             $ref: "#/components/schemas/Reference"
           description: References to Instruments (questionnaires) used by this study.
+        relatedOtherMaterialReference:
+          type: array
+          items:
+            $ref: "#/components/schemas/Reference"
+          description: |
+            References to related other materials (`r:RelatedOtherMaterialReference`).
+
+            When `references` is `children` or `all`, may be accompanied by
+            `relatedOtherMaterials` containing the full OtherMaterial objects.
+        relatedOtherMaterials:
+          type: array
+          items:
+            $ref: "#/components/schemas/OtherMaterial"
+          description: |
+            Full OtherMaterial objects (returned when `references=children` or `references=all`).
+
+            This property is only present when `references` is not `none`.
         isUniversallyUnique:
           type: boolean
           description: Whether the study unit has a universally unique identifier
@@ -4352,6 +4811,255 @@ components:
         isUniversallyUnique: true
 
 
+    OtherMaterial:
+      type: object
+      description: |
+        Other material (`r:OtherMaterial`). External documentation, codebooks, questionnaires
+        as files, etc. StudyUnit links via `r:RelatedOtherMaterialReference`.
+      xml:
+        name: r:OtherMaterial
+      properties:
+        urn:
+          type: string
+        id:
+          type: string
+        agencyID:
+          type: string
+        version:
+          type: string
+        typeOfObject:
+          type: string
+          enum: [OtherMaterial]
+        name:
+          type: array
+          items:
+            $ref: "#/components/schemas/Label"
+        label:
+          type: array
+          items:
+            $ref: "#/components/schemas/Label"
+        description:
+          type: array
+          items:
+            $ref: "#/components/schemas/Description"
+        typeOfMaterial:
+          type: string
+          description: Maps to `r:TypeOfMaterial` (e.g. Document, Codebook, Questionnaire).
+        url:
+          type: string
+          description: |
+            External location of the material. Maps to `r:ExternalURLReference`.
+            Alias accepted in some payloads as `externalURLReference`.
+        externalURLReference:
+          type: string
+          description: Same as `url` — maps to `r:ExternalURLReference`.
+        included:
+          type: array
+          items:
+            type: object
+          description: Materialized targets when references=children|all
+        isUniversallyUnique:
+          type: boolean
+      required: [id, typeOfObject]
+    OtherMaterialScheme:
+      type: object
+      description: |
+        Other material scheme (`r:OtherMaterialScheme`). ResourcePackage XSD order places
+        OtherMaterialScheme before logical products.
+      xml:
+        name: r:OtherMaterialScheme
+      properties:
+        urn:
+          type: string
+        id:
+          type: string
+        agencyID:
+          type: string
+        version:
+          type: string
+        typeOfObject:
+          type: string
+          enum: [OtherMaterialScheme]
+        name:
+          type: array
+          items:
+            $ref: "#/components/schemas/Label"
+        label:
+          type: array
+          items:
+            $ref: "#/components/schemas/Label"
+        otherMaterials:
+          type: array
+          items:
+            oneOf:
+              - $ref: "#/components/schemas/Reference"
+              - $ref: "#/components/schemas/OtherMaterial"
+          description: Identifiers when references=none; may embed full OtherMaterial on children|all.
+        isUniversallyUnique:
+          type: boolean
+      required: [id, typeOfObject]
+    OtherMaterialGroup:
+      type: object
+      description: |
+        Other material group (`r:OtherMaterialGroup`). Members are reference-only.
+      xml:
+        name: r:OtherMaterialGroup
+      properties:
+        urn:
+          type: string
+        id:
+          type: string
+        agencyID:
+          type: string
+        version:
+          type: string
+        typeOfObject:
+          type: string
+          enum: [OtherMaterialGroup]
+        name:
+          type: array
+          items:
+            $ref: "#/components/schemas/Label"
+        label:
+          type: array
+          items:
+            $ref: "#/components/schemas/Label"
+        otherMaterialReferences:
+          type: array
+          items:
+            $ref: "#/components/schemas/Reference"
+        included:
+          type: array
+          items:
+            type: object
+          description: Materialized OtherMaterials when references=children|all
+        isUniversallyUnique:
+          type: boolean
+      required: [id, typeOfObject]
+    Measurement:
+      type: object
+      description: |
+        Measurement item (`d:MeasurementItem`). Making Sense profile.
+      xml:
+        name: d:MeasurementItem
+      properties:
+        urn:
+          type: string
+        id:
+          type: string
+        agencyID:
+          type: string
+        version:
+          type: string
+        typeOfObject:
+          type: string
+          enum: [MeasurementItem]
+        name:
+          type: array
+          items:
+            $ref: "#/components/schemas/Label"
+        label:
+          type: array
+          items:
+            $ref: "#/components/schemas/Label"
+        description:
+          type: array
+          items:
+            $ref: "#/components/schemas/Description"
+        intent:
+          type: array
+          items:
+            $ref: "#/components/schemas/Label"
+          description: Maps to `r:MeasurementItemIntent` / `r:Content`.
+        measureUnit:
+          type: string
+          description: Emitted under `d:NumericDomain` / `r:MeasurementUnit` when present.
+        variableReference:
+          type: array
+          items:
+            $ref: "#/components/schemas/Reference"
+          description: Making Sense profile extension (Variable ↔ Measurement link).
+        included:
+          type: array
+          items:
+            type: object
+          description: Materialized targets when references=children|all
+        isUniversallyUnique:
+          type: boolean
+      required: [id, typeOfObject]
+    MeasurementScheme:
+      type: object
+      description: Measurement scheme (`d:MeasurementScheme`).
+      xml:
+        name: d:MeasurementScheme
+      properties:
+        urn:
+          type: string
+        id:
+          type: string
+        agencyID:
+          type: string
+        version:
+          type: string
+        typeOfObject:
+          type: string
+          enum: [MeasurementScheme]
+        name:
+          type: array
+          items:
+            $ref: "#/components/schemas/Label"
+        label:
+          type: array
+          items:
+            $ref: "#/components/schemas/Label"
+        measurements:
+          type: array
+          items:
+            oneOf:
+              - $ref: "#/components/schemas/Reference"
+              - $ref: "#/components/schemas/Measurement"
+          description: Identifiers when references=none; may embed full MeasurementItem on children|all.
+        isUniversallyUnique:
+          type: boolean
+      required: [id, typeOfObject]
+    MeasurementGroup:
+      type: object
+      description: |
+        Measurement group (`d:MeasurementGroup`). Members are reference-only.
+      xml:
+        name: d:MeasurementGroup
+      properties:
+        urn:
+          type: string
+        id:
+          type: string
+        agencyID:
+          type: string
+        version:
+          type: string
+        typeOfObject:
+          type: string
+          enum: [MeasurementGroup]
+        name:
+          type: array
+          items:
+            $ref: "#/components/schemas/Label"
+        label:
+          type: array
+          items:
+            $ref: "#/components/schemas/Label"
+        measurementReferences:
+          type: array
+          items:
+            $ref: "#/components/schemas/Reference"
+        included:
+          type: array
+          items:
+            type: object
+          description: Materialized MeasurementItems when references=children|all
+        isUniversallyUnique:
+          type: boolean
+      required: [id, typeOfObject]
     Question:
       type: object
       description: |
