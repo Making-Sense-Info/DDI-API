@@ -62,6 +62,8 @@ Example — **illegal** even with `references=children`:
 
 Both embed and reference are schema-valid. **This profile** keeps `r:StudyUnitReference` inside the group and appends `s:StudyUnit` siblings when `references=children|all` (same ResourcePackage pattern as other groups), so clients share one resolution shape.
 
+Packaging `g:Group` may also hold `r:PhysicalInstanceReference` and nested `r:GroupReference` (XSD order: PhysicalInstance* → StudyUnit* → Group*). Those stay references inside the parent; resolved targets are ResourcePackage siblings on `references=children|all`.
+
 ### Sibling only — typical `*Reference` properties on items
 
 These slots are reference elements only (no inline substitute in the parent):

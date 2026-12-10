@@ -664,7 +664,11 @@ paths:
       tags:
         - Study Groups
       description: |
-        Retrieve study series as DDI `g:Group` resources (`r:StudyUnitReference` members).
+        Retrieve packaging / series nodes as DDI `g:Group` resources.
+
+        Children follow DDI-L 3.3 `g:Group` content order: `r:PhysicalInstanceReference*`,
+        `r:StudyUnitReference*`, `r:GroupReference*` (nested groups). Optional `g:TypeOfGroup`
+        (local CV codes such as Catalog, Dataset, EntryPoint, ByYear, ByDomain, ByObjectType).
 
         Results are always paginated (`offset` / `limit`; see **Pagination**).
       parameters:
@@ -686,8 +690,9 @@ paths:
       tags:
         - Study Groups
       description: |
-        Retrieve a specific study group (`g:Group`). Path may be a URN or a plain ID
-        (plain ID requires `agencyID` and `version`).
+        Retrieve a specific packaging group (`g:Group`). Path may be a URN or a plain ID
+        (plain ID requires `agencyID` and `version`). Same child model as the list endpoint
+        (PhysicalInstance / StudyUnit / nested Group references + optional TypeOfGroup).
       parameters:
         - $ref: "#/components/parameters/studyGroupID-path"
         - $ref: "#/components/parameters/agencyID"
