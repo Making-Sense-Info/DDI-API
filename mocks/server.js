@@ -776,7 +776,12 @@ function memberReferenceList(obj) {
   if (t === 'MeasurementGroup') return obj.measurementReferences || [];
   if (t === 'UniverseGroup') return obj.universeReferences || [];
   if (t === 'OtherMaterialGroup') return obj.otherMaterialReferences || [];
-  if (t === 'Group') return obj.studyUnitReferences || [];
+  if (t === 'Group') {
+    return []
+      .concat(obj.physicalInstanceReferences || [])
+      .concat(obj.studyUnitReferences || [])
+      .concat(obj.groupReferences || []);
+  }
   return [];
 }
 

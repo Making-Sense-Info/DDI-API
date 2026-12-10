@@ -30,6 +30,15 @@
       "version": "1.0.0",
       "typeOfObject": "Concept"
     },
+    "universeReference": [
+      {
+        "urn": "urn:ddi:example.agency:universe-001:1.0.0",
+        "id": "universe-001",
+        "agencyID": "example.agency",
+        "version": "1.0.0",
+        "typeOfObject": "Universe"
+      }
+    ],
     "variableReferences": [
       {
         "urn": "urn:ddi:example.agency:var-001:1.0.0",

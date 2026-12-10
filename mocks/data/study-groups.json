@@ -14,6 +14,7 @@
       }
     ],
     "typeOfObject": "Group",
+    "typeOfGroup": "Catalog",
     "name": [
       { "lang": "en", "value": "National health surveys" },
       { "lang": "fr", "value": "Enquêtes nationales de santé" }
@@ -32,6 +33,15 @@
         "value": "Série longitudinale regroupant les vagues successives de l'enquête nationale de santé"
       }
     ],
+    "universeReference": [
+      {
+        "urn": "urn:ddi:example.agency:universe-001:1.0.0",
+        "id": "universe-001",
+        "agencyID": "example.agency",
+        "version": "1.0.0",
+        "typeOfObject": "Universe"
+      }
+    ],
     "measurementSchemeReference": {
       "urn": "urn:ddi:example.agency:measurementscheme-001:1.0.0",
       "id": "measurementscheme-001",
@@ -39,6 +49,15 @@
       "version": "1.0.0",
       "typeOfObject": "MeasurementScheme"
     },
+    "physicalInstanceReferences": [
+      {
+        "urn": "urn:ddi:example.agency:phys-001:1.0.0",
+        "id": "phys-001",
+        "agencyID": "example.agency",
+        "version": "1.0.0",
+        "typeOfObject": "PhysicalInstance"
+      }
+    ],
     "studyUnitReferences": [
       {
         "urn": "urn:ddi:example.agency:study-001:1.0.0",
