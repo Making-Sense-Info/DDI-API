@@ -75,7 +75,11 @@ function collectRefOnlySiblings(obj) {
   if (type === 'ConceptGroup' || obj.conceptReferences) take(obj.concepts);
   if (type === 'CodeListGroup' || obj.codeListReferences) take(obj.codeLists);
   if (type === 'CategoryGroup' || obj.categoryReferences) take(obj.categories);
-  if (type === 'Group' || obj.studyUnitReferences) take(obj.studyUnits);
+  if (type === 'Group' || obj.studyUnitReferences || obj.physicalInstanceReferences || obj.groupReferences) {
+    take(obj.studyUnits);
+    take(obj.physicalInstances);
+    take(obj.groups);
+  }
   if (type === 'MeasurementGroup' || obj.measurementReferences) take(obj.measurements);
   if (type === 'OtherMaterialGroup' || obj.otherMaterialReferences) take(obj.otherMaterials);
   if (type === 'UniverseGroup' || obj.universeReferences) take(obj.universes);
@@ -156,6 +160,25 @@ function appendDescription(element, descriptions) {
   });
 }
 
+/** DDI CodeValueType / ValueType: element text + optional CV / otherValue attributes. */
+function appendCodeValue(parent, elementName, codeValue) {
+  if (codeValue == null) return;
+  const cv = typeof codeValue === 'string' ? { value: codeValue } : codeValue;
+  if (!cv || typeof cv !== 'object' || cv.value == null) return;
+  const ele = parent.ele(elementName, cv.value);
+  const attrs = [
+    'controlledVocabularyID',
+    'controlledVocabularyName',
+    'controlledVocabularyAgencyName',
+    'controlledVocabularyVersionID',
+    'controlledVocabularyURN',
+    'otherValue'
+  ];
+  attrs.forEach(name => {
+    if (cv[name] != null && cv[name] !== '') ele.att(name, cv[name]);
+  });
+}
+
 function convertObjectToDDI(parent, obj) {
   if (!obj || typeof obj !== 'object') {
     return null;
@@ -187,9 +210,20 @@ function convertObjectToDDI(parent, obj) {
     element.ele('r:UserID', obj.userID.value).att('typeOfUserID', obj.userID.typeOfUserID);
   }
 
-  // TypeOfVariableGroup before name (Mekong VariableGroup)
+  // DDI IdentifiableType: r:UserAttributePair after UserID (StandardKeyValuePairType)
+  [].concat(obj.userAttributePair || []).forEach(pair => {
+    if (!pair || typeof pair !== 'object') return;
+    const uap = element.ele('r:UserAttributePair');
+    appendCodeValue(uap, 'r:AttributeKey', pair.attributeKey);
+    appendCodeValue(uap, 'r:AttributeValue', pair.attributeValue);
+  });
+
+  // TypeOfVariableGroup / TypeOfGroup before name (Mekong VariableGroup / packaging Group)
   if (elementName === 'l:VariableGroup' && obj.typeOfVariableGroup) {
     element.ele('l:TypeOfVariableGroup', obj.typeOfVariableGroup);
+  }
+  if (elementName === 'g:Group' && obj.typeOfGroup) {
+    element.ele('g:TypeOfGroup', obj.typeOfGroup);
   }
 
   // Names — scheme types use *SchemeName (Mekong createBase*)
@@ -395,9 +429,15 @@ function convertObjectToDDI(parent, obj) {
     refs.forEach(ref => addReference(element, 'r:CategoryReference', ref, 'Category'));
   }
   if (elementName === 'g:Group') {
+    // XSD order: MeasurementSchemeReference (profile), then PhysicalInstance* → StudyUnit* → Group*
+    // Instrument packaging memberships are not emitted as g:Group children.
     addReference(element, 'r:MeasurementSchemeReference', obj.measurementSchemeReference, 'MeasurementScheme');
-    const refs = obj.studyUnitReferences || obj.studyUnits || [];
-    refs.forEach(ref => addReference(element, 'r:StudyUnitReference', ref, 'StudyUnit'));
+    const piRefs = obj.physicalInstanceReferences || obj.physicalInstances || [];
+    piRefs.forEach(ref => addReference(element, 'r:PhysicalInstanceReference', ref, 'PhysicalInstance'));
+    const studyRefs = obj.studyUnitReferences || obj.studyUnits || [];
+    studyRefs.forEach(ref => addReference(element, 'r:StudyUnitReference', ref, 'StudyUnit'));
+    const groupRefs = obj.groupReferences || obj.groups || [];
+    groupRefs.forEach(ref => addReference(element, 'r:GroupReference', ref, 'Group'));
   }
   if (elementName === 'd:MeasurementGroup') {
     const refs = obj.measurementReferences || obj.measurements || [];
