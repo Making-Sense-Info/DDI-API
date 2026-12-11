@@ -1,0 +1,27 @@
+[
+  {
+    "urn": "urn:ddi:example.agency:instrumentscheme-001:1.0.0",
+    "id": "instrumentscheme-001",
+    "agencyID": "example.agency",
+    "version": "1.0.0",
+    "typeOfObject": "InstrumentScheme",
+    "name": [
+      { "lang": "en", "value": "Demo questionnaires" },
+      { "lang": "fr", "value": "Questionnaires démo" }
+    ],
+    "label": [
+      { "lang": "en", "value": "Demo instrument scheme" },
+      { "lang": "fr", "value": "Schéma questionnaires démo" }
+    ],
+    "instruments": [
+      {
+        "urn": "urn:ddi:example.agency:instr-aq-001:1.0.0",
+        "id": "instr-aq-001",
+        "agencyID": "example.agency",
+        "version": "1.0.0",
+        "typeOfObject": "Instrument"
+      }
+    ],
+    "isUniversallyUnique": true
+  }
+]

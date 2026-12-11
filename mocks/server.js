@@ -221,6 +221,8 @@ function buildItemCatalog(query) {
     ['dataSets', 'datasets.json', 'datasets'],
     ['questions', 'questions.json', null],
     ['instruments', 'instruments.json', null],
+    ['instrumentSchemes', 'instrument-schemes.json', null],
+    ['instrumentGroups', 'instrument-groups.json', null],
     ['measurements', 'measurements.json', null],
     ['measurementSchemes', 'measurement-schemes.json', null],
     ['measurementGroups', 'measurement-groups.json', null],
@@ -263,6 +265,8 @@ const ITEM_SINGLE_SEARCH_ORDER = [
   ['datasets.json', 'dataSet'],
   ['questions.json', 'question'],
   ['instruments.json', 'instrument'],
+  ['instrument-schemes.json', 'instrumentScheme'],
+  ['instrument-groups.json', 'instrumentGroup'],
   ['measurements.json', 'measurement'],
   ['measurement-schemes.json', 'measurementScheme'],
   ['measurement-groups.json', 'measurementGroup'],
@@ -376,7 +380,9 @@ function flattenItemCatalogForXml(bundle) {
     'measurementSchemes',
     'measurementGroups',
     'questions',
-    'instruments'
+    'instruments',
+    'instrumentSchemes',
+    'instrumentGroups'
   ];
   const flat = [];
   for (const key of order) {
@@ -666,6 +672,8 @@ function getMockDataForType(typeOfObject) {
     'QuestionItem': 'questions.json',
     'QuestionGrid': 'questions.json',
     'Instrument': 'instruments.json',
+    'InstrumentScheme': 'instrument-schemes.json',
+    'InstrumentGroup': 'instrument-groups.json',
     'MeasurementItem': 'measurements.json',
     'MeasurementScheme': 'measurement-schemes.json',
     'MeasurementGroup': 'measurement-groups.json',
@@ -689,6 +697,7 @@ function getTypeForSchemeChildren(propertyName) {
     'measurements': 'MeasurementItem',
     'universes': 'Universe',
     'otherMaterials': 'OtherMaterial',
+    'instruments': 'Instrument',
     'dataSets': 'DataSet'
   };
   return typeMap[propertyName] || null;
@@ -763,6 +772,7 @@ function isRefOnlyMemberContainer(obj) {
     t === 'MeasurementGroup' ||
     t === 'UniverseGroup' ||
     t === 'OtherMaterialGroup' ||
+    t === 'InstrumentGroup' ||
     t === 'Group'
   );
 }
@@ -776,6 +786,7 @@ function memberReferenceList(obj) {
   if (t === 'MeasurementGroup') return obj.measurementReferences || [];
   if (t === 'UniverseGroup') return obj.universeReferences || [];
   if (t === 'OtherMaterialGroup') return obj.otherMaterialReferences || [];
+  if (t === 'InstrumentGroup') return obj.instrumentReferences || [];
   if (t === 'Group') {
     return []
       .concat(obj.physicalInstanceReferences || [])
@@ -1894,6 +1905,42 @@ app.get('/ddi/v1/instruments/:instrumentID', (req, res) => {
   sendResponse(req, res, resolved, 'instrument');
 });
 
+app.get('/ddi/v1/instrument-schemes', (req, res) => {
+  serveCollection(req, res, loadMock('instrument-schemes.json'), null, 'instrumentSchemes');
+});
+
+app.get('/ddi/v1/instrument-schemes/:instrumentSchemeID', (req, res) => {
+  const references = req.query.references || 'none';
+  const data = loadMock('instrument-schemes.json');
+  const result = findResourceForRequest(data, req.params.instrumentSchemeID, req.query);
+  if (result.error === 'badrequest') {
+    return res.status(400).json({ error: 'Bad Request', message: result.message });
+  }
+  if (!result.item) {
+    return res.status(404).json({ error: 'Instrument scheme not found' });
+  }
+  const resolved = resolveReferences(result.item, references);
+  sendResponse(req, res, resolved, 'instrumentScheme');
+});
+
+app.get('/ddi/v1/instrument-groups', (req, res) => {
+  serveCollection(req, res, loadMock('instrument-groups.json'), null, 'instrumentGroups');
+});
+
+app.get('/ddi/v1/instrument-groups/:instrumentGroupID', (req, res) => {
+  const references = req.query.references || 'none';
+  const data = loadMock('instrument-groups.json');
+  const result = findResourceForRequest(data, req.params.instrumentGroupID, req.query);
+  if (result.error === 'badrequest') {
+    return res.status(400).json({ error: 'Bad Request', message: result.message });
+  }
+  if (!result.item) {
+    return res.status(404).json({ error: 'Instrument group not found' });
+  }
+  const resolved = resolveReferences(result.item, references);
+  sendResponse(req, res, resolved, 'instrumentGroup');
+});
+
 // Datasets endpoints
 app.get('/ddi/v1/datasets', (req, res) => {
   serveCollection(req, res, loadMock('datasets.json'), 'datasets', 'dataSets');
@@ -2123,6 +2170,14 @@ app.get('/', (req, res) => {
       instruments: {
         list: '/ddi/v1/instruments',
         item: '/ddi/v1/instruments/{instrumentID}'
+      },
+      instrumentSchemes: {
+        list: '/ddi/v1/instrument-schemes',
+        item: '/ddi/v1/instrument-schemes/{instrumentSchemeID}'
+      },
+      instrumentGroups: {
+        list: '/ddi/v1/instrument-groups',
+        item: '/ddi/v1/instrument-groups/{instrumentGroupID}'
       },
       measurements: {
         list: '/ddi/v1/measurements',

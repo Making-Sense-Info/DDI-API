@@ -1,0 +1,27 @@
+[
+  {
+    "urn": "urn:ddi:example.agency:instrumentgroup-001:1.0.0",
+    "id": "instrumentgroup-001",
+    "agencyID": "example.agency",
+    "version": "1.0.0",
+    "typeOfObject": "InstrumentGroup",
+    "name": [
+      { "lang": "en", "value": "Test questionnaires" },
+      { "lang": "fr", "value": "Questionnaires test" }
+    ],
+    "label": [
+      { "lang": "en", "value": "AQ test instruments" },
+      { "lang": "fr", "value": "Instruments AQ de test" }
+    ],
+    "instrumentReferences": [
+      {
+        "urn": "urn:ddi:example.agency:instr-aq-001:1.0.0",
+        "id": "instr-aq-001",
+        "agencyID": "example.agency",
+        "version": "1.0.0",
+        "typeOfObject": "Instrument"
+      }
+    ],
+    "isUniversallyUnique": true
+  }
+]

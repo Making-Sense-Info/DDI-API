@@ -83,6 +83,7 @@ function collectRefOnlySiblings(obj) {
   if (type === 'MeasurementGroup' || obj.measurementReferences) take(obj.measurements);
   if (type === 'OtherMaterialGroup' || obj.otherMaterialReferences) take(obj.otherMaterials);
   if (type === 'UniverseGroup' || obj.universeReferences) take(obj.universes);
+  if (type === 'InstrumentGroup' || obj.instrumentReferences) take(obj.instruments);
   take(obj.universe);
 
   // Questionnaire tree: CCS stays sibling of Instrument; Questions via included
@@ -301,6 +302,12 @@ function convertObjectToDDI(parent, obj) {
       case 'd:Instrument':
         appendName(element, 'd:InstrumentName', obj.name);
         break;
+      case 'd:InstrumentScheme':
+        appendName(element, 'd:InstrumentSchemeName', obj.name);
+        break;
+      case 'd:InstrumentGroup':
+        appendName(element, 'd:InstrumentGroupName', obj.name);
+        break;
       case 'd:ControlConstructScheme':
         appendName(element, 'd:ControlConstructSchemeName', obj.name);
         break;
@@ -389,6 +396,7 @@ function convertObjectToDDI(parent, obj) {
   appendMemberArray(element, obj.measurements, 'd:MeasurementItem', 'MeasurementItem');
   appendMemberArray(element, obj.otherMaterials, 'r:OtherMaterial', 'OtherMaterial');
   appendMemberArray(element, obj.universes, 'c:Universe', 'Universe');
+  appendMemberArray(element, obj.instruments, 'd:Instrument', 'Instrument');
 
   // Groups inside schemes (Mekong: after members)
   if (obj.conceptGroups && Array.isArray(obj.conceptGroups)) {
@@ -450,6 +458,10 @@ function convertObjectToDDI(parent, obj) {
   if (elementName === 'c:UniverseGroup') {
     const refs = obj.universeReferences || obj.universes || [];
     refs.forEach(ref => addReference(element, 'r:UniverseReference', ref, 'Universe'));
+  }
+  if (elementName === 'd:InstrumentGroup') {
+    const refs = obj.instrumentReferences || obj.instruments || [];
+    refs.forEach(ref => addReference(element, 'r:InstrumentReference', ref, 'Instrument'));
   }
   if (obj.measurementGroups && Array.isArray(obj.measurementGroups)) {
     obj.measurementGroups.forEach(group => convertObjectToDDI(element, {
@@ -626,6 +638,7 @@ function appendMemberArray(element, members, stubElementName, typeName) {
     parentName === 'd:MeasurementGroup' ||
     parentName === 'c:UniverseGroup' ||
     parentName === 'r:OtherMaterialGroup' ||
+    parentName === 'd:InstrumentGroup' ||
     parentName === 'g:Group'
   ) {
     return;
@@ -760,6 +773,8 @@ function getDDIElementName(obj) {
       case 'OtherMaterialScheme': return 'r:OtherMaterialScheme';
       case 'OtherMaterialGroup': return 'r:OtherMaterialGroup';
       case 'Instrument': return 'd:Instrument';
+      case 'InstrumentScheme': return 'd:InstrumentScheme';
+      case 'InstrumentGroup': return 'd:InstrumentGroup';
       case 'ControlConstructScheme': return 'd:ControlConstructScheme';
       case 'Sequence': return 'd:Sequence';
       case 'QuestionConstruct': return 'd:QuestionConstruct';
@@ -797,6 +812,12 @@ function getDDIElementName(obj) {
   }
   if (obj.universeReferences !== undefined) {
     return 'c:UniverseGroup';
+  }
+  if (obj.instruments !== undefined && (obj.typeOfObject === 'InstrumentScheme' || obj.instrumentGroups !== undefined)) {
+    return 'd:InstrumentScheme';
+  }
+  if (obj.instrumentReferences !== undefined) {
+    return 'd:InstrumentGroup';
   }
   if (obj.otherMaterials !== undefined && (obj.typeOfObject === 'OtherMaterialScheme' || obj.otherMaterialGroups !== undefined)) {
     return 'r:OtherMaterialScheme';
