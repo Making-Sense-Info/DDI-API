@@ -18,7 +18,7 @@ The mock server serves realistic data examples in both French and English, inclu
 - Measurements (`/measurements`, `/measurement-schemes`, `/measurement-groups`)
 - Universes (`/universes`, `/universe-schemes`, `/universe-groups`)
 - Other Materials (`/other-materials`, `/other-material-schemes`, `/other-material-groups`)
-- Instruments (`/instruments` — ControlConstructScheme; `references=children|all`)
+- Instruments (`/instruments`, `/instrument-schemes`, `/instrument-groups` — ControlConstructScheme; scheme embeds; group = refs only)
 
 XML conversion follows the Making Sense / Mekong `toDOM` profile (see `ddi-rest.yaml` intro and `mocks/ddi-xml-converter.js`).
 
@@ -116,6 +116,9 @@ All endpoints from the OpenAPI specification are implemented:
 - `GET /ddi/v1/other-materials`
 - `GET /ddi/v1/other-material-schemes`
 - `GET /ddi/v1/other-material-groups`
+- `GET /ddi/v1/instruments`
+- `GET /ddi/v1/instrument-schemes`
+- `GET /ddi/v1/instrument-groups`
 
 **Single Resource Endpoints**:
 - `GET /ddi/v1/variables/{variableID}`
@@ -141,6 +144,9 @@ All endpoints from the OpenAPI specification are implemented:
 - `GET /ddi/v1/other-materials/{otherMaterialID}`
 - `GET /ddi/v1/other-material-schemes/{otherMaterialSchemeID}`
 - `GET /ddi/v1/other-material-groups/{otherMaterialGroupID}`
+- `GET /ddi/v1/instruments/{instrumentID}`
+- `GET /ddi/v1/instrument-schemes/{instrumentSchemeID}`
+- `GET /ddi/v1/instrument-groups/{instrumentGroupID}`
 
 **Search endpoints**:
 - `GET /ddi/v1/search/labels` - Search resources by label
@@ -771,7 +777,10 @@ mocks/
 │   ├── universe-groups.json
 │   ├── other-materials.json
 │   ├── other-material-schemes.json
-│   └── other-material-groups.json
+│   ├── other-material-groups.json
+│   ├── instruments.json
+│   ├── instrument-schemes.json
+│   └── instrument-groups.json
 ├── ddi-xml-converter.js
 └── server.js
 ```
@@ -818,6 +827,7 @@ All mock data includes bilingual content (French and English) with:
 - `q-sex-001`: CodeDomain sex question
 - `q-comment-001`: TextDomain free text
 - `instr-aq-001`: questionnaire Instrument + CCS (Sequence / QuestionConstruct / IfThenElse / StatementItem)
+- `instrumentscheme-001` / `instrumentgroup-001` (member → `instr-aq-001`; Vam may gate with `catalog.instrument` schemes/groups)
 
 **Measurements:**
 - `mi-height-001` / `mi-weight-001`: MeasurementItems

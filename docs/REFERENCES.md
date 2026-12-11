@@ -25,6 +25,7 @@ Never replace a reference-only slot with an inline object in DDI XML. That paylo
 | `l:CategoryScheme` | `(Category \| r:CategoryReference)*` then `(CategoryGroup \| CategoryGroupReference)*` | [CategoryScheme](https://docs.ddialliance.org/DDI-Lifecycle/3.3/xmlschema/schemas/logicalproduct_xsd/elements/CategoryScheme.html) |
 | `d:MeasurementScheme` | `(MeasurementItem \| r:MeasurementItemReference)*` then `(MeasurementGroup \| MeasurementGroupReference)*` | [MeasurementScheme](https://docs.ddialliance.org/DDI-Lifecycle/3.3/xmlschema/schemas/datacollection_xsd/elements/MeasurementScheme.html) |
 | `c:UniverseScheme` | `(Universe \| r:UniverseReference)*` then `(UniverseGroup \| UniverseGroupReference)*` | [UniverseScheme](https://docs.ddialliance.org/DDI-Lifecycle/3.3/xmlschema/schemas/conceptualcomponent_xsd/elements/UniverseScheme.html) |
+| `d:InstrumentScheme` | `(Instrument \| r:InstrumentReference)*` then `(InstrumentGroup \| InstrumentGroupReference)*` | [InstrumentScheme](https://docs.ddialliance.org/DDI-Lifecycle/3.3/xmlschema/schemas/datacollection_xsd/elements/InstrumentScheme.html) |
 | `r:OtherMaterialScheme` | `(OtherMaterial \| r:OtherMaterialReference)*` then `(OtherMaterialGroup \| OtherMaterialGroupReference)*` | [OtherMaterialScheme](https://docs.ddialliance.org/DDI-Lifecycle/3.3/xmlschema/schemas/reusable_xsd/elements/OtherMaterialScheme.html) |
 
 On `references=children|all`, schemes **may** embed member objects (and nested groups as full group elements). Nested **group members** remain references (see below).
@@ -41,6 +42,7 @@ ResourcePackage XSD order places `r:OtherMaterialScheme` **before** logical prod
 | `l:CategoryGroup` | `(r:CategoryReference \| CategoryGroupReference)*` | [CategoryGroup](https://docs.ddialliance.org/DDI-Lifecycle/3.3/xmlschema/schemas/logicalproduct_xsd/elements/CategoryGroup.html) |
 | `d:MeasurementGroup` | `(r:MeasurementItemReference \| MeasurementGroupReference)*` | [MeasurementGroup](https://docs.ddialliance.org/DDI-Lifecycle/3.3/xmlschema/schemas/datacollection_xsd/elements/MeasurementGroup.html) |
 | `c:UniverseGroup` | `(r:UniverseReference \| UniverseGroupReference)*` | [UniverseGroup](https://docs.ddialliance.org/DDI-Lifecycle/3.3/xmlschema/schemas/conceptualcomponent_xsd/elements/UniverseGroup.html) |
+| `d:InstrumentGroup` | `(r:InstrumentReference \| InstrumentGroupReference)*` | [InstrumentGroup](https://docs.ddialliance.org/DDI-Lifecycle/3.3/xmlschema/schemas/datacollection_xsd/elements/InstrumentGroup.html) |
 | `r:OtherMaterialGroup` | `(r:OtherMaterialReference \| OtherMaterialGroupReference)*` | [OtherMaterialGroup](https://docs.ddialliance.org/DDI-Lifecycle/3.3/xmlschema/schemas/reusable_xsd/elements/OtherMaterialGroup.html) |
 
 Example — **illegal** even with `references=children`:
