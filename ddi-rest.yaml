@@ -48,8 +48,9 @@ info:
     - **Category** / **CategoryScheme**: `l:Category`, `l:CategoryScheme` (+ `l:CategorySchemeName` when named).
     - **Schemes**: `c:ConceptScheme` / `l:VariableScheme` / `l:CodeListScheme` / `l:CategoryScheme` with matching `*SchemeName`. Member arrays are Identifiers in JSON (`references=none`); when resolved or converted from full objects, Mekong embeds full children. Identifier-only XML uses a URN stub of the child type.
     - **Groups** (inside schemes, Mekong): `c:ConceptGroup` with `r:ConceptReference` members; `l:VariableGroup` with `l:TypeOfVariableGroup`, optional `r:ConceptReference`, and `r:VariableReference` members.
-    - **First-class group lists**: `GET /variable-groups`, `/concept-groups`, `/code-list-groups`, `/measurement-groups`, `/other-material-groups`, and `GET /study-groups` (`g:Group` packaging with optional `g:TypeOfGroup` Catalog|Dataset; children `r:PhysicalInstanceReference*` / `r:StudyUnitReference*` / `r:GroupReference*` in XSD order; optional `r:MeasurementSchemeReference` when the packaging group lists MeasurementItems; Instrument memberships are **not** `g:Group` children). Same pagination and `references` behaviour as other list endpoints.
-    - **Universes**: `/universes`, `/universe-schemes`, `/universe-groups` (`c:Universe` with `c:TypeOfUnit`). StudyUnit, `g:Group`, Variable and item groups link via `r:UniverseReference`; `references=children|all` adds the `c:Universe` siblings. Groups follow `catalog.universe.groups` (off by default).
+    - **First-class group lists**: `GET /variable-groups`, `/concept-groups`, `/code-list-groups`, `/measurement-groups`, `/other-material-groups`, `/instrument-groups`, and `GET /study-groups` (`g:Group` packaging with optional `g:TypeOfGroup` Catalog|Dataset; children `r:PhysicalInstanceReference*` / `r:StudyUnitReference*` / `r:GroupReference*` in XSD order; optional `r:MeasurementSchemeReference` when the packaging group lists MeasurementItems; Instrument memberships are **not** `g:Group` children). Same pagination and `references` behaviour as other list endpoints.
+    - **Universes**: `/universes`, `/universe-schemes`, `/universe-groups` (`c:Universe` with `c:TypeOfUnit`). StudyUnit, `g:Group`, Variable and item groups link via `r:UniverseReference`; `references=children|all` adds the `c:Universe` siblings. Groups may be gated by install `catalog.universe.groups` (Bassac Vam).
+    - **Instruments**: `/instruments`, `/instrument-schemes`, `/instrument-groups` (`d:Instrument` + ControlConstructScheme; scheme embeds members; group = refs only). Distinct from packaging `g:Group` Instrument memberships (not emitted as children).
     - **Other materials**: `/other-materials`, `/other-material-schemes`, `/other-material-groups`. ResourcePackage XSD order places `r:OtherMaterialScheme` before logical products; any versionable item (StudyUnit, Group, Variable, MeasurementItem, QuestionItem, Instrument, item groups) links via `r:RelatedOtherMaterialReference` (JSON `relatedOtherMaterialReference`, array); `references=children|all` returns the targets in `included`.
     - Identity: JSON `agencyID` maps to XML **`r:Agency`** (not `r:AgencyID`). Default Mekong packages often emit URN (+ optional `r:UserID`) only.
     - **User attribute pairs**: essentially every Identifiable/Versionable can carry `r:UserAttributePair` (JSON `userAttributePair`, array of `attributeKey` / `attributeValue` CodeValue objects — DDI `StandardKeyValuePairType`). Broader than `relatedOtherMaterialReference` (also Concept / Code / Category / schemes / PhysicalInstance / DataSet, …). Pairs are inline on the object (no `/user-attribute-pairs` collection).
@@ -145,6 +146,10 @@ tags:
     description: Universe groups (member references). Gated by `catalog.universe.groups`.
   - name: Instruments
     description: Collection instruments (questionnaires) with ControlConstructScheme.
+  - name: Instrument Schemes
+    description: Instrument scheme collections (`d:InstrumentScheme`).
+  - name: Instrument Groups
+    description: Instrument groups (member references).
   - name: Datasets
     description: Datasets.
 
@@ -1341,6 +1346,80 @@ paths:
         "200":
           $ref: "#/components/responses/200-instrument"
 
+  /instrument-schemes:
+    get:
+      summary: "Get instrument schemes"
+      tags:
+        - Instrument Schemes
+      description: |
+        Retrieve `d:InstrumentScheme` collections. `references=children|all` may embed
+        Instrument members in place (scheme embed rule). Distinct from ControlConstructScheme
+        (nested under Instrument).
+      parameters:
+        - $ref: "#/components/parameters/urn"
+        - $ref: "#/components/parameters/agencyID"
+        - $ref: "#/components/parameters/resourceID"
+        - $ref: "#/components/parameters/version"
+        - $ref: "#/components/parameters/references"
+        - $ref: "#/components/parameters/offset"
+        - $ref: "#/components/parameters/limit"
+      responses:
+        <<: *common_responses
+        "200":
+          $ref: "#/components/responses/200-instrument-schemes"
+
+  /instrument-schemes/{instrumentSchemeID}:
+    get:
+      summary: "Get instrument scheme by ID"
+      tags:
+        - Instrument Schemes
+      parameters:
+        - $ref: "#/components/parameters/instrumentSchemeID-path"
+        - $ref: "#/components/parameters/agencyID"
+        - $ref: "#/components/parameters/version"
+        - $ref: "#/components/parameters/references"
+      responses:
+        <<: *common_responses
+        "200":
+          $ref: "#/components/responses/200-instrument-scheme"
+
+  /instrument-groups:
+    get:
+      summary: "Get instrument groups"
+      tags:
+        - Instrument Groups
+      description: |
+        Retrieve `d:InstrumentGroup` resources. Members are reference-only
+        (`r:InstrumentReference`); resolved items are ResourcePackage siblings /
+        JSON `included` on `references=children|all`.
+      parameters:
+        - $ref: "#/components/parameters/urn"
+        - $ref: "#/components/parameters/agencyID"
+        - $ref: "#/components/parameters/resourceID"
+        - $ref: "#/components/parameters/version"
+        - $ref: "#/components/parameters/references"
+        - $ref: "#/components/parameters/offset"
+        - $ref: "#/components/parameters/limit"
+      responses:
+        <<: *common_responses
+        "200":
+          $ref: "#/components/responses/200-instrument-groups"
+
+  /instrument-groups/{instrumentGroupID}:
+    get:
+      summary: "Get instrument group by ID"
+      tags:
+        - Instrument Groups
+      parameters:
+        - $ref: "#/components/parameters/instrumentGroupID-path"
+        - $ref: "#/components/parameters/agencyID"
+        - $ref: "#/components/parameters/version"
+        - $ref: "#/components/parameters/references"
+      responses:
+        <<: *common_responses
+        "200":
+          $ref: "#/components/responses/200-instrument-group"
+
   /datasets:
     get:
       summary: "Get datasets"
@@ -2154,6 +2233,28 @@ components:
         examples:
           - "urn:ddi:example.agency:instr-aq-001:1.0.0"
           - "instr-aq-001"
+    instrumentSchemeID-path:
+      in: path
+      name: instrumentSchemeID
+      description: InstrumentScheme id — URN or plain ID (plain ID requires agencyID and version).
+      required: true
+      schema:
+        type: string
+        pattern: "^urn:ddi:.+:.+:.+$|^[^:]+$"
+        examples:
+          - "urn:ddi:example.agency:instrumentscheme-001:1.0.0"
+          - "instrumentscheme-001"
+    instrumentGroupID-path:
+      in: path
+      name: instrumentGroupID
+      description: InstrumentGroup id — URN or plain ID (plain ID requires agencyID and version).
+      required: true
+      schema:
+        type: string
+        pattern: "^urn:ddi:.+:.+:.+$|^[^:]+$"
+        examples:
+          - "urn:ddi:example.agency:instrumentgroup-001:1.0.0"
+          - "instrumentgroup-001"
     physicalInstanceID:
       in: query
       name: physicalInstanceID
@@ -2995,6 +3096,38 @@ components:
         application/vnd.ddi.structure+json;version=3.3:
           schema:
             $ref: "#/components/schemas/Instrument"
+    "200-instrument-schemes":
+      description: OK - List of instrument schemes
+      headers:
+        <<: *pagination_headers
+      content:
+        application/vnd.ddi.structure+json;version=3.3:
+          schema:
+            type: array
+            items:
+              $ref: "#/components/schemas/InstrumentScheme"
+    "200-instrument-scheme":
+      description: OK - Single instrument scheme
+      content:
+        application/vnd.ddi.structure+json;version=3.3:
+          schema:
+            $ref: "#/components/schemas/InstrumentScheme"
+    "200-instrument-groups":
+      description: OK - List of instrument groups
+      headers:
+        <<: *pagination_headers
+      content:
+        application/vnd.ddi.structure+json;version=3.3:
+          schema:
+            type: array
+            items:
+              $ref: "#/components/schemas/InstrumentGroup"
+    "200-instrument-group":
+      description: OK - Single instrument group
+      content:
+        application/vnd.ddi.structure+json;version=3.3:
+          schema:
+            $ref: "#/components/schemas/InstrumentGroup"
     "200-datasets":
       description: OK - List of datasets
       headers:
@@ -4883,6 +5016,14 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/Instrument"
+        instrumentSchemes:
+          type: array
+          items:
+            $ref: "#/components/schemas/InstrumentScheme"
+        instrumentGroups:
+          type: array
+          items:
+            $ref: "#/components/schemas/InstrumentGroup"
         measurements:
           type: array
           items:
@@ -6163,6 +6304,103 @@ components:
         isUniversallyUnique:
           type: boolean
       required: [id]
+    InstrumentScheme:
+      type: object
+      description: Instrument scheme (`d:InstrumentScheme`). Distinct from ControlConstructScheme.
+      xml:
+        name: d:InstrumentScheme
+      properties:
+        urn:
+          type: string
+        id:
+          type: string
+        agencyID:
+          type: string
+        version:
+          type: string
+        userAttributePair:
+          type: array
+          items:
+            $ref: "#/components/schemas/UserAttributePair"
+          xml:
+            name: r:UserAttributePair
+          description: |
+            User-defined attribute pairs (`r:UserAttributePair`, 0..n) — DDI
+            `StandardKeyValuePairType` with `attributeKey` / `attributeValue`
+            (CodeValue). Available on essentially every Identifiable/Versionable
+            (broader than `relatedOtherMaterialReference`: also Concept, Code, Category, schemes, PhysicalInstance, DataSet, …). Inline on the object;
+            there is no separate collection endpoint.
+        typeOfObject:
+          type: string
+          enum: [InstrumentScheme]
+        name:
+          type: array
+          items:
+            $ref: "#/components/schemas/Label"
+        label:
+          type: array
+          items:
+            $ref: "#/components/schemas/Label"
+        instruments:
+          type: array
+          items:
+            oneOf:
+              - $ref: "#/components/schemas/Reference"
+              - $ref: "#/components/schemas/Instrument"
+          description: Identifiers when references=none; may embed full Instrument on children|all.
+        isUniversallyUnique:
+          type: boolean
+      required: [id, typeOfObject]
+    InstrumentGroup:
+      type: object
+      description: |
+        Instrument group (`d:InstrumentGroup`). Members are reference-only.
+      xml:
+        name: d:InstrumentGroup
+      properties:
+        urn:
+          type: string
+        id:
+          type: string
+        agencyID:
+          type: string
+        version:
+          type: string
+        typeOfObject:
+          type: string
+          enum: [InstrumentGroup]
+        name:
+          type: array
+          items:
+            $ref: "#/components/schemas/Label"
+        label:
+          type: array
+          items:
+            $ref: "#/components/schemas/Label"
+        instrumentReferences:
+          type: array
+          items:
+            $ref: "#/components/schemas/Reference"
+        included:
+          type: array
+          items:
+            type: object
+          description: Materialized Instruments when references=children|all
+        userAttributePair:
+          type: array
+          items:
+            $ref: "#/components/schemas/UserAttributePair"
+          xml:
+            name: r:UserAttributePair
+          description: |
+            User-defined attribute pairs (`r:UserAttributePair`, 0..n) — DDI
+            `StandardKeyValuePairType` with `attributeKey` / `attributeValue`
+            (CodeValue). Available on essentially every Identifiable/Versionable
+            (broader than `relatedOtherMaterialReference`: also Concept, Code, Category, schemes, PhysicalInstance, DataSet, …). Inline on the object;
+            there is no separate collection endpoint.
+        isUniversallyUnique:
+          type: boolean
+      required: [id, typeOfObject]
     ControlConstructScheme:
       type: object
       description: Scheme of control constructs for an Instrument.
